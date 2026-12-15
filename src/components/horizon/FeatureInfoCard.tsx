@@ -29,6 +29,7 @@ export interface SelectedMapFeature {
   details: { label: string; value: string }[];
   note?: string;
   sourceFooter?: string;
+  isSimulated?: boolean;
   dossierSourceId?: string;
 }
 
@@ -42,7 +43,7 @@ interface FeatureInfoCardProps {
 }
 
 const TAG_TONE_CLASSES: Record<NonNullable<FeatureInfoTag["tone"]>, string> = {
-  teal: "border-[#006D77]/35 bg-[#006D77]/10 text-[#006D77] dark:border-[#1496A3]/40 dark:bg-[#1496A3]/20 dark:text-[#7DD3DC]",
+  teal: "border-[#015193]/35 bg-[#015193]/10 text-[#015193] dark:border-[#87B9CF]/40 dark:bg-[#87B9CF]/20 dark:text-[#7DD3DC]",
   amber: "border-amber-500/40 bg-amber-500/12 text-amber-800 dark:text-amber-300",
   red: "border-red-600/35 bg-red-600/10 text-red-700 dark:text-red-300",
   indigo: "border-indigo-500/35 bg-indigo-500/12 text-indigo-700 dark:text-indigo-300",
@@ -70,12 +71,13 @@ export function FeatureInfoCard({
   return (
     <aside
       aria-label="Selected Feature Info Card"
-      className="absolute right-3 top-3 z-30 flex max-h-[78vh] w-92 max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/97 shadow-2xl backdrop-blur"
+      className="absolute right-3 top-3 z-30 flex max-h-[78vh] w-92 max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/97 shadow-2xl backdrop-blur"
     >
+      <div className="rei-spectrum-bar h-[3px] w-full shrink-0" aria-hidden="true" />
       {/* Card Header */}
       <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
               style={{ backgroundColor: feature.badgeColor }}
@@ -83,6 +85,15 @@ export function FeatureInfoCard({
               <Icon className="h-2.5 w-2.5" />
               {feature.badge}
             </span>
+            {feature.isSimulated ? (
+              <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Simulated (Sim)
+              </span>
+            ) : (
+              <span className="rounded-full border border-emerald-600/30 bg-emerald-600/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                Official Baseline
+              </span>
+            )}
           </div>
           <h3 className="mt-1.5 font-display text-sm font-bold leading-snug text-[var(--text-primary)]">
             {feature.title}
@@ -116,7 +127,7 @@ export function FeatureInfoCard({
                     type="button"
                     onClick={() => setActiveTag(isSelected ? null : tag)}
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition hover:opacity-90 ${toneCls} ${
-                      isSelected ? "ring-2 ring-[#006D77]/60" : ""
+                      isSelected ? "ring-2 ring-[#015193]/60" : ""
                     }`}
                   >
                     {tag.label}
@@ -131,10 +142,10 @@ export function FeatureInfoCard({
               <div
                 role="dialog"
                 aria-label={activeTag.title}
-                className="relative rounded-xl border border-[#006D77]/45 bg-[var(--bg-primary)] p-3 shadow-lg ring-1 ring-[#006D77]/20"
+                className="relative rounded-xl border border-[#015193]/45 bg-[var(--bg-primary)] p-3 shadow-lg ring-1 ring-[#015193]/20"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-display text-xs font-bold text-[#006D77] dark:text-[#1496A3]">
+                  <span className="font-display text-xs font-bold text-[#015193] dark:text-[#87B9CF]">
                     {activeTag.title}
                   </span>
                   <button
@@ -209,6 +220,10 @@ export function FeatureInfoCard({
                 ))}
               </div>
             )}
+
+            <p className="border-t border-[var(--border-subtle)]/50 pt-1.5 text-[10px] italic text-[var(--text-secondary)]">
+              Indicative upstream sensitivity classification only — does not replace statutory DENR ECC, PAMB clearance, or NCIP Living Consent.
+            </p>
           </div>
         )}
 
@@ -265,16 +280,16 @@ export function FeatureInfoCard({
           <button
             type="button"
             onClick={() => onZoomTo(feature.coordinates[0], feature.coordinates[1])}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] transition hover:border-[#006D77]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] transition hover:border-[#015193]"
           >
-            <MapPin className="h-3 w-3 text-[#006D77]" /> Zoom In
+            <MapPin className="h-3 w-3 text-[#015193]" /> Zoom In
           </button>
 
           {feature.plantId && onOpenRevisionHistory && (
             <button
               type="button"
               onClick={() => onOpenRevisionHistory(feature.plantId!)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#006D77] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#00565E]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#015193] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#013F75]"
             >
               <History className="h-3 w-3" />
               Revision History{feature.currentVersion ? ` (v${feature.currentVersion})` : ""}
@@ -285,7 +300,7 @@ export function FeatureInfoCard({
             <button
               type="button"
               onClick={() => onOpenDossier(feature.dossierSourceId!)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#006D77] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#00565E]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#015193] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#013F75]"
             >
               Open Dossier <ArrowUpRight className="h-3 w-3" />
             </button>

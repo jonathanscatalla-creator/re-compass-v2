@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/auth/adminAuth";
+import { resolveRequestTier } from "@/lib/auth/tierAuth";
 import {
   createPlant,
   listPlantRows,
-  listPlantsAsGeoJson,
+  listPlantsAsGeoJsonForTier,
   type PlantMetadataInput,
 } from "@/services/plantAuditService";
 
@@ -24,8 +25,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ items: rows, total: rows.length });
     }
 
-    const fc = await listPlantsAsGeoJson();
-    return NextResponse.json(fc);
+    const tier = await resolveRequestTier(req);
+    const fc = await listPlantsAsGeoJsonForTier(tier);
+    return NextResponse.json(fc, {
+      headers: {
+        "X-Compass-Access-Tier": tier,
+      },
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to load power plants from database.";
     return NextResponse.json({ error: msg }, { status: 500 });

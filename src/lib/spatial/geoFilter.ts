@@ -22,7 +22,7 @@ export type TechnologyBucket =
 
 export const TECHNOLOGY_OPTIONS: { id: TechnologyBucket; label: string; color: string }[] = [
   { id: "solar", label: "Solar", color: "#F59E0B" },
-  { id: "wind", label: "Wind", color: "#006D77" },
+  { id: "wind", label: "Wind", color: "#015193" },
   { id: "hydro", label: "Hydro", color: "#0284C7" },
   { id: "geothermal", label: "Geothermal", color: "#10B981" },
   { id: "biomass", label: "Biomass", color: "#65A30D" },

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/auth/adminAuth";
+import { resolveRequestTier } from "@/lib/auth/tierAuth";
 import {
   deletePlant,
   getPlantById,
   getPlantHistory,
   restorePlant,
+  sanitizePlantRowForTier,
   updatePlant,
   verifyAuditChain,
   type PlantMetadataInput,
@@ -13,7 +15,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -22,7 +24,11 @@ export async function GET(
     if (!plant) {
       return NextResponse.json({ error: "Power plant not found." }, { status: 404 });
     }
-    return NextResponse.json({ plant });
+    const tier = await resolveRequestTier(req);
+    return NextResponse.json(
+      { plant: sanitizePlantRowForTier(plant, tier), accessTier: tier },
+      { headers: { "X-Compass-Access-Tier": tier } }
+    );
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to fetch power plant.";
     return NextResponse.json({ error: msg }, { status: 500 });

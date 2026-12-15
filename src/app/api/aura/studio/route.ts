@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildStudioPrompt } from "@/lib/gemini/auraPrompt";
+import { extractJsonObject } from "@/lib/gemini/auraResponse";
 import {
   callWithModelFallback,
   createGeminiClient,
@@ -7,6 +8,7 @@ import {
   getGeminiApiKey,
   getGeminiModel,
 } from "@/lib/gemini/client";
+import { sanitizeSvg } from "@/lib/gemini/svgSanitizer";
 import type {
   RegulatorySource,
   StakeholderLens,
@@ -23,25 +25,6 @@ interface StudioRequestBody {
   language: SupportedLanguage;
   customTopic?: string;
   customization?: StudioCustomizationOptions;
-}
-
-function stripJsonFences(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("```")) {
-    return trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-  }
-  return trimmed;
-}
-
-function sanitizeSvg(svgRaw?: string): string | undefined {
-  if (!svgRaw || typeof svgRaw !== "string") return undefined;
-  const cleaned = svgRaw
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(['"])[\s\S]*?\1/gi, "")
-    .replace(/\son[a-z]+\s*=\s*[^\s>]+/gi, "")
-    .replace(/javascript:/gi, "");
-  return cleaned.includes("<svg") ? cleaned : undefined;
 }
 
 function formatCustomizationSummary(
@@ -66,8 +49,14 @@ function formatCustomizationSummary(
 }
 
 export async function POST(req: NextRequest) {
+  let body: StudioRequestBody;
   try {
-    const body = (await req.json()) as StudioRequestBody;
+    body = (await req.json()) as StudioRequestBody;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+  }
+
+  try {
     const {
       type,
       sources = [],
@@ -80,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (!["summary", "infographic", "table", "graphic"].includes(type)) {
       return NextResponse.json({ error: "Unsupported Studio output type." }, { status: 400 });
     }
-    if (sources.length === 0) {
+    if (!Array.isArray(sources) || sources.length === 0) {
       return NextResponse.json(
         { error: "Select at least 1 source in the Sources panel first." },
         { status: 400 }
@@ -127,26 +116,57 @@ export async function POST(req: NextRequest) {
         { status: 502 }
       );
     }
-    const parsed = JSON.parse(stripJsonFences(rawText)) as Partial<StudioArtifact>;
+
+    let parsed: Partial<StudioArtifact>;
+    try {
+      const candidate = extractJsonObject(rawText);
+      const decoded = JSON.parse(candidate) as unknown;
+      if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) {
+        throw new Error("Non-object Studio payload");
+      }
+      parsed = decoded as Partial<StudioArtifact>;
+    } catch {
+      return NextResponse.json(
+        {
+          error:
+            "Studio could not parse the generated JSON structure from Gemini. Please retry or adjust your focus prompt.",
+        },
+        { status: 502 }
+      );
+    }
+
+    const sanitizedSvg = type === "graphic" ? sanitizeSvg(parsed.svgCode) : undefined;
+    if (type === "graphic" && !sanitizedSvg) {
+      return NextResponse.json(
+        {
+          error:
+            "Studio could not produce a valid, safe vector diagram for this request. Please retry.",
+        },
+        { status: 502 }
+      );
+    }
 
     const artifact: StudioArtifact = {
       id: `studio-${type}-${Date.now()}`,
       type,
-      title: parsed.title || `RE Compass ${type.toUpperCase()}`,
+      title:
+        typeof parsed.title === "string" && parsed.title.trim()
+          ? parsed.title.trim()
+          : `RE Compass ${type.toUpperCase()}`,
       createdAt: new Date().toISOString(),
       sourceCount: activeSources.length,
       customizationSummary: formatCustomizationSummary(type, customization),
       customization,
       summarySections: Array.isArray(parsed.summarySections) ? parsed.summarySections : undefined,
-      keyTakeaway: parsed.keyTakeaway,
+      keyTakeaway: typeof parsed.keyTakeaway === "string" ? parsed.keyTakeaway : undefined,
       infographicStats: Array.isArray(parsed.infographicStats) ? parsed.infographicStats : undefined,
       infographicPillars: Array.isArray(parsed.infographicPillars)
         ? parsed.infographicPillars
         : undefined,
       tableHeaders: Array.isArray(parsed.tableHeaders) ? parsed.tableHeaders : undefined,
       tableRows: Array.isArray(parsed.tableRows) ? parsed.tableRows : undefined,
-      svgCode: sanitizeSvg(parsed.svgCode),
-      graphicCaption: parsed.graphicCaption,
+      svgCode: sanitizedSvg,
+      graphicCaption: typeof parsed.graphicCaption === "string" ? parsed.graphicCaption : undefined,
     };
 
     return NextResponse.json({ artifact });

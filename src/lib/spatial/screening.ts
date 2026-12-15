@@ -1,5 +1,6 @@
 import * as turf from "@turf/turf";
 import type { Feature, Geometry, MultiPolygon, Point, Polygon } from "geojson";
+import { canViewUnmaskedAncestralForTier } from "@/lib/auth/tierCapabilities";
 import type {
   AccessTier,
   LayerManifest,
@@ -8,6 +9,9 @@ import type {
   ScreeningResult,
   ScreeningVerdict,
 } from "@/lib/types";
+
+export const INDICATIVE_GUIDANCE_DISCLAIMER =
+  "Indicative Upstream Decision Support Only: Screening verdicts (NO-GO, CONDITIONAL / HIGH-RISK, LOW-CONFLICT) are preliminary analytical guidance and do not constitute statutory determinations, DENR ECCs, PAMB clearances, or NCIP Living Consent (FPIC).";
 
 /**
  * Computes real geodesic area (ha) and spatial overlaps against all loaded sensitivity layers
@@ -90,10 +94,10 @@ export function runSpatialScreening(
 
       if (intersects) {
         const isMasked = Boolean(
-          (layer.communityShield || feat.properties?.customaryTerritory) &&
-          tier !== "tier3_regulator" &&
-          tier !== "admin"
+          (layer.communityShield || feat.properties?.customaryTerritory || feat.properties?.maskedByCommunityShield) &&
+            !canViewUnmaskedAncestralForTier(tier)
         );
+        const isSimulated = Boolean(layer.simulated);
         findings.push({
           layerId: layer.id,
           layerName: layer.name,
@@ -106,6 +110,9 @@ export function runSpatialScreening(
           overlapPct,
           safeguardGuidance: String(feat.properties?.safeguardGuidance || layer.description),
           maskedByCommunityShield: isMasked,
+          provenance: isSimulated ? "simulated" : "official",
+          isSimulated,
+          sourceAttribution: layer.sourceAttribution,
         });
       }
     }
@@ -121,16 +128,16 @@ export function runSpatialScreening(
 
   let verdict: ScreeningVerdict = "LOW-CONFLICT";
   let summaryHeadline =
-    "No statutory exclusion or high-sensitivity ecological/tenurial overlaps detected in loaded baselines. Proceed with LGU CLUP verification and early community dialogue.";
+    "Indicative screen: no statutory exclusion or high-sensitivity overlaps detected in loaded baselines. Verify LGU CLUP zoning, official DENR/NCIP records, and initiate early community dialogue.";
 
   if (hasNoGo) {
     verdict = "NO-GO";
     summaryHeadline =
-      "Footprint intersects statutory strict protection (E-NIPAS) or ancestral/customary domains requiring Living Consent (NCIP FPIC). Relocation or full exclusion is strongly advised before committing capital.";
+      "Indicative screen: footprint intersects statutory strict protection (WDPA/E-NIPAS) or ancestral/customary domains requiring Living Consent (NCIP FPIC). Relocation or exclusion is strongly advised before committing capital.";
   } else if (hasConditional) {
     verdict = "CONDITIONAL / HIGH-RISK";
     summaryHeadline =
-      "Footprint overlaps ecologically or socially sensitive commons (KBA, MPA, 15-km municipal fishing waters, shoreline buffer, or prime agricultural land). Embedded safeguards and participatory co-design are required.";
+      "Indicative screen: footprint overlaps ecologically or socially sensitive commons (KBA, MPA, 15-km municipal fishing waters, shoreline buffer, or prime agricultural land). Embedded safeguards and statutory agency clearances are required.";
   }
 
   return {
@@ -144,5 +151,6 @@ export function runSpatialScreening(
     summaryHeadline,
     findings,
     corridorName,
+    provenanceDisclaimer: INDICATIVE_GUIDANCE_DISCLAIMER,
   };
 }

@@ -4,34 +4,72 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8fafb;
-  --bg-tertiary: #f1f5f6;
-  --text-primary: #1a1a1a;
-  --text-secondary: #4a5568;
-  --border-subtle: #e2e8f0;
-  --accent-teal: #006d77;
-  --accent-teal-hover: #00565e;
-  --accent-teal-soft: #e6f4f5;
+  /* REI PH Brand Book — Primary & Secondary Palette */
+  --rei-global-blue: #004FFF;
+  --rei-innovation-green: #72D600;
+  --rei-climate-teal: #015193;
+  --rei-market-blue-gray: #192B41;
+  --rei-text-charcoal: #333333;
+  --rei-foundation-cream: #FDF8F0;
+
+  --rei-hillside-ochre: #A67A41;
+  --rei-atmospheric-blue: #87B9CF;
+  --rei-paddy-green: #9DD478;
+  --rei-dark-olive: #564A31;
+
+  --rei-support-gray: #888888;
+  --rei-medium-gray: #CCCCCC;
+  --rei-light-wash: #EEEEEE;
+  --rei-stark-orange: #E67E22;
+
+  /* Light Theme Semantic Tokens (Foundation Cream + Crisp Surface) */
+  --bg-primary: #FDF8F0;
+  --bg-surface: #FFFFFF;
+  --bg-secondary: #F6EFE3;
+  --bg-tertiary: #EEEEEE;
+  --text-primary: #192B41;
+  --text-body: #333333;
+  --text-secondary: #564A31;
+  --text-muted: #6E6556;
+  --border-subtle: #DDD3C2;
+  --accent-primary: #015193;
+  --accent-primary-hover: #013F75;
+  --accent-vibrant: #004FFF;
+  --accent-teal: #015193;
+  --accent-teal-hover: #013F75;
+  --accent-teal-soft: #E5F0F6;
+  --accent-green: #4E8A26;
+  --accent-ochre: #A67A41;
+  --accent-orange: #E67E22;
 }
 
 .dark {
-  --bg-primary: #1a1a1a;
-  --bg-secondary: #222526;
-  --bg-tertiary: #2a2e30;
-  --text-primary: #f7f9fa;
-  --text-secondary: #a0aec0;
-  --border-subtle: #33393c;
-  --accent-teal: #1496a3;
-  --accent-teal-hover: #0e7c87;
-  --accent-teal-soft: rgba(0, 109, 119, 0.22);
+  /* Dark Theme Semantic Tokens (Market Blue Gray + Foundation Cream Ink) */
+  --bg-primary: #132133;
+  --bg-surface: #192B41;
+  --bg-secondary: #1E344D;
+  --bg-tertiary: #26405E;
+  --text-primary: #FDF8F0;
+  --text-body: #EDE6D8;
+  --text-secondary: #A9C7D8;
+  --text-muted: #87B9CF;
+  --border-subtle: #2D4969;
+  --accent-primary: #87B9CF;
+  --accent-primary-hover: #6BA6C2;
+  --accent-vibrant: #4D88FF;
+  --accent-teal: #87B9CF;
+  --accent-teal-hover: #6BA6C2;
+  --accent-teal-soft: rgba(1, 81, 147, 0.3);
+  --accent-green: #9DD478;
+  --accent-ochre: #D4A76A;
+  --accent-orange: #F39C4B;
 }
 
 html,
 body {
   background-color: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  color: var(--text-body);
+  font-family: "Nunito Sans", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -43,15 +81,47 @@ h4,
   font-family: "Barlow", system-ui, -apple-system, sans-serif;
 }
 
+.font-mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* REI PH Brand Book Continuous Transition Spectrum (Slide 33) */
+.rei-spectrum-bar {
+  background: linear-gradient(
+    90deg,
+    #99AD24 0%,
+    #72D600 18%,
+    #5EA031 36%,
+    #015193 60%,
+    #004FFF 82%,
+    #192B41 100%
+  );
+}
+
+/* Filipino Batik-Inspired Geometric Textile Pattern (Slide 35) */
+.rei-batik-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23015193' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M32 4L60 32L32 60L4 32Z'/%3E%3Cpath d='M32 14L50 32L32 50L14 32Z'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3Ccircle cx='0' cy='0' r='6'/%3E%3Ccircle cx='64' cy='0' r='6'/%3E%3Ccircle cx='0' cy='64' r='6'/%3E%3Ccircle cx='64' cy='64' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+.dark .rei-batik-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2387B9CF' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M32 4L60 32L32 60L4 32Z'/%3E%3Cpath d='M32 14L50 32L32 50L14 32Z'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3Ccircle cx='0' cy='0' r='6'/%3E%3Ccircle cx='64' cy='0' r='6'/%3E%3Ccircle cx='0' cy='64' r='6'/%3E%3Ccircle cx='64' cy='64' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 /* MapLibre popup dark/light harmony */
 .maplibregl-popup-content {
-  background: var(--bg-primary) !important;
+  background: var(--bg-surface) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--border-subtle) !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   padding: 12px 14px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16) !important;
-  font-family: var(--font-inter), sans-serif !important;
+  box-shadow: 0 12px 32px rgba(25, 43, 65, 0.16) !important;
+  font-family: "Nunito Sans", system-ui, sans-serif !important;
 }
 
 .maplibregl-popup-close-button {
@@ -62,4 +132,13 @@ h4,
 
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

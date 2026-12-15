@@ -366,7 +366,7 @@ export function classifyFeatureSensitivity(params: {
         known.tier === "OPERATIONAL — GRANDFATHERED / LEGACY"
           ? "#4F46E5"
           : known.tier === "OPERATIONAL — PERMITTED (MUZ / BROWNFIELD)"
-          ? "#006D77"
+          ? "#015193"
           : "#D97706";
       return {
         proximity,
@@ -401,7 +401,7 @@ export function classifyFeatureSensitivity(params: {
         proximity,
         proximityLabel,
         tier: "OPERATIONAL — PERMITTED (MUZ / BROWNFIELD)",
-        tierColor: "#006D77",
+        tierColor: "#015193",
         pathwaySummary: isRenewable
           ? "Operational renewable facility inside a legislated protected area — permissible under E-NIPAS (RA 11038) Multiple-Use Zone rules via PAMB clearance, SAPA, and ECC."
           : "Operational thermal/conventional facility inside a legislated protected boundary — typically reliant on pre-existing brownfield footprint, industrial enclave, or shoreline MUZ permitting.",

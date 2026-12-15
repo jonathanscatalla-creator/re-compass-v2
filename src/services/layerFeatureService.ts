@@ -10,7 +10,8 @@ import {
   type SpatialFeatureAuditRow,
   type SpatialFeatureMutationRow,
 } from "@/db/schema";
-import type { LayerDefinition, LayerManifest } from "@/lib/types";
+import { maskCustomaryFeaturesInCollection } from "@/lib/spatial/communityShield";
+import type { AccessTier, LayerDefinition, LayerManifest } from "@/lib/types";
 
 const LAYERS_BASE_DIR = path.resolve(process.cwd(), "public/data/layers");
 const MANIFEST_PATH = path.join(LAYERS_BASE_DIR, "manifest.json");
@@ -275,6 +276,24 @@ export async function getMergedLayerGeoJson(
     type: "FeatureCollection",
     features: mergedFeatures,
   };
+}
+
+/**
+ * Returns the merged GeoJSON FeatureCollection for a given server-verified access tier,
+ * enforcing Community Shield 1 km grid masking on ancestral/customary territories for
+ * Tier 1 (Public) and Tier 2 (LGU) requests.
+ */
+export async function getLayerGeoJsonForTier(
+  layerId: string,
+  tier: AccessTier,
+  dbArg?: CompassDb
+): Promise<FeatureCollection<Geometry>> {
+  const layer = getLayerDefinition(layerId);
+  if (!layer) {
+    throw new Error(`Unknown spatial layer: ${layerId}`);
+  }
+  const merged = await getMergedLayerGeoJson(layerId, dbArg);
+  return maskCustomaryFeaturesInCollection(merged, layer, tier, 1.0);
 }
 
 /**

@@ -146,20 +146,21 @@ export function LayerDrawer({
       <button
         type="button"
         onClick={onToggleCollapse}
-        className="absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-md backdrop-blur hover:border-[#006D77]"
+        className="absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-md backdrop-blur hover:border-[#015193] dark:hover:border-[#87B9CF]"
       >
-        <Layers className="h-4 w-4 text-[#006D77]" />
+        <Layers className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
         Layers &amp; Filters
       </button>
     );
   }
 
   return (
-    <aside className="absolute bottom-3 left-3 top-3 z-20 flex w-84 max-w-[90vw] flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/96 shadow-xl backdrop-blur">
+    <aside className="absolute bottom-3 left-3 top-3 z-20 flex w-84 max-w-[90vw] flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 shadow-xl backdrop-blur">
+      <div className="rei-spectrum-bar h-[3px] w-full shrink-0" aria-hidden="true" />
       {/* Drawer Header */}
       <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-[#006D77] dark:text-[#1496A3]" />
+          <Layers className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
           <h2 className="font-display text-sm font-bold uppercase tracking-wide text-[var(--text-primary)]">
             Horizon Layers
           </h2>
@@ -177,7 +178,7 @@ export function LayerDrawer({
         {/* Pilot Corridors Quick Jump */}
         <section className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-            <MapPin className="h-3 w-3 text-[#006D77]" /> Pilot Corridors
+            <MapPin className="h-3 w-3 text-[#015193]" /> Pilot Corridors
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {manifest.corridors.map((c) => (
@@ -185,7 +186,7 @@ export function LayerDrawer({
                 key={c.id}
                 type="button"
                 onClick={() => onSelectCorridor(c)}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] transition hover:border-[#006D77] hover:text-[#006D77]"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] transition hover:border-[#015193] hover:text-[#015193]"
               >
                 <div className="truncate font-semibold">{c.name}</div>
                 <div className="truncate text-[10px] text-[var(--text-secondary)]">{c.reFocus}</div>
@@ -198,7 +199,7 @@ export function LayerDrawer({
         <section className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-3">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              <SlidersHorizontal className="h-3 w-3 text-[#006D77]" /> Geographic Filter (Multi)
+              <SlidersHorizontal className="h-3 w-3 text-[#015193]" /> Geographic Filter (Multi)
             </span>
             {hasAnyGeoFilter && (
               <button
@@ -208,7 +209,7 @@ export function LayerDrawer({
                   setMunicipalityQuery("");
                   onGeoFilterChange(EMPTY_GEO_FILTER);
                 }}
-                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#006D77] hover:underline"
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#015193] hover:underline"
               >
                 <RotateCcw className="h-2.5 w-2.5" /> Reset
               </button>
@@ -253,8 +254,8 @@ export function LayerDrawer({
                     }}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                       active
-                        ? "border-[#006D77] bg-[#006D77] text-white"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[#006D77]"
+                        ? "border-[#015193] bg-[#015193] text-white"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[#015193]"
                     }`}
                   >
                     {ig}
@@ -296,8 +297,8 @@ export function LayerDrawer({
                     }}
                     className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition ${
                       active
-                        ? "border-[#006D77] bg-[#006D77] text-white"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:border-[#006D77]"
+                        ? "border-[#015193] bg-[#015193] text-white"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:border-[#015193]"
                     }`}
                   >
                     {reg}
@@ -317,7 +318,7 @@ export function LayerDrawer({
                 {geoFilter.provinces.map((p) => (
                   <span
                     key={p}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#006D77] px-2 py-0.5 text-[10px] font-semibold text-white"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#015193] px-2 py-0.5 text-[10px] font-semibold text-white"
                   >
                     {p}
                     <button
@@ -346,7 +347,7 @@ export function LayerDrawer({
               onChange={(e) => setProvinceQuery(e.target.value)}
               placeholder={`Search ${availableProvinces.length} provinces…`}
               aria-label="Search provinces"
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] outline-none focus:border-[#015193]"
             />
             <div className="max-h-24 space-y-0.5 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-1.5">
               {filteredProvinces.map((p) => {
@@ -370,7 +371,7 @@ export function LayerDrawer({
                           municipalities: geoFilter.municipalities.filter((m) => validMunis.has(m)),
                         });
                       }}
-                      className="h-3 w-3 accent-[#006D77]"
+                      className="h-3 w-3 accent-[#015193]"
                     />
                     <span className="truncate text-[var(--text-primary)]">{p}</span>
                   </label>
@@ -390,7 +391,7 @@ export function LayerDrawer({
                   {geoFilter.municipalities.map((m) => (
                     <span
                       key={m}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#006D77] px-2 py-0.5 text-[10px] font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#015193] px-2 py-0.5 text-[10px] font-semibold text-white"
                     >
                       {m}
                       <button
@@ -414,7 +415,7 @@ export function LayerDrawer({
                 onChange={(e) => setMunicipalityQuery(e.target.value)}
                 placeholder={`Search ${availableMunicipalities.length} municipalities/cities…`}
                 aria-label="Search municipalities or cities"
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] outline-none focus:border-[#015193]"
               />
               <div className="max-h-24 space-y-0.5 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-1.5">
                 {filteredMunicipalities.map((m) => {
@@ -433,7 +434,7 @@ export function LayerDrawer({
                             municipalities: toggleItem(geoFilter.municipalities, m),
                           })
                         }
-                        className="h-3 w-3 accent-[#006D77]"
+                        className="h-3 w-3 accent-[#015193]"
                       />
                       <span className="truncate text-[var(--text-primary)]">{m}</span>
                     </label>
@@ -446,7 +447,7 @@ export function LayerDrawer({
           <div className="space-y-1.5 border-t border-[var(--border-subtle)]/70 pt-2 text-[11px] text-[var(--text-secondary)]">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-[var(--text-primary)]">Matching Plants &amp; RE:</span>
-              <span className="font-semibold text-[#006D77] dark:text-[#1496A3]">
+              <span className="font-semibold text-[#015193] dark:text-[#87B9CF]">
                 {(matchingPlantCount + matchingDoeReCount).toLocaleString()} (
                 {(matchingPlantMw + matchingDoeReMw).toLocaleString(undefined, {
                   maximumFractionDigits: 1,
@@ -463,8 +464,8 @@ export function LayerDrawer({
                 onClick={onToggleEnergyAssets}
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
                   energyAssetsVisible
-                    ? "border-[#006D77] bg-[#006D77] text-white"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[#006D77]"
+                    ? "border-[#015193] bg-[#015193] text-white"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[#015193]"
                 }`}
               >
                 {energyAssetsVisible ? (
@@ -491,7 +492,7 @@ export function LayerDrawer({
               <button
                 type="button"
                 onClick={onClearStatuses}
-                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#006D77] hover:underline"
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#015193] hover:underline"
               >
                 <RotateCcw className="h-2.5 w-2.5" /> All
               </button>
@@ -507,8 +508,8 @@ export function LayerDrawer({
                   onClick={() => onToggleStatus(opt.id)}
                   className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
                     active
-                      ? "border-[#006D77] bg-[#006D77] text-white"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[#006D77] hover:text-[var(--text-primary)]"
+                      ? "border-[#015193] bg-[#015193] text-white"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[#015193] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {opt.label}
@@ -528,7 +529,7 @@ export function LayerDrawer({
               <button
                 type="button"
                 onClick={onClearTechnologies}
-                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#006D77] hover:underline"
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#015193] hover:underline"
               >
                 <RotateCcw className="h-2.5 w-2.5" /> All
               </button>
@@ -544,8 +545,8 @@ export function LayerDrawer({
                   onClick={() => onToggleTechnology(opt.id)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
                     active
-                      ? "border-[#006D77] bg-[#006D77] text-white"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[#006D77] hover:text-[var(--text-primary)]"
+                      ? "border-[#015193] bg-[#015193] text-white"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[#015193] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <span
@@ -594,7 +595,7 @@ export function LayerDrawer({
                       if (el) el.indeterminate = someChecked;
                     }}
                     onChange={() => onToggleCategory(cat.id)}
-                    className="h-3.5 w-3.5 accent-[#006D77]"
+                    className="h-3.5 w-3.5 accent-[#015193]"
                   />
                   <span className="flex-1 text-xs font-semibold text-[var(--text-primary)]">{cat.label}</span>
                   <span className="text-[10px] text-[var(--text-secondary)]">
@@ -616,7 +617,7 @@ export function LayerDrawer({
                                 type="checkbox"
                                 checked={state.visible}
                                 onChange={() => onToggleLayer(layer.id)}
-                                className="mt-0.5 h-3.5 w-3.5 accent-[#006D77]"
+                                className="mt-0.5 h-3.5 w-3.5 accent-[#015193]"
                               />
                               <span
                                 className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm"
@@ -624,7 +625,22 @@ export function LayerDrawer({
                               />
                               <span className="flex-1 leading-tight text-[var(--text-primary)]">
                                 {layer.name}
-                                {layer.communityShield && tier !== "tier3_regulator" && (
+                                {layer.simulated ? (
+                                  <span
+                                    title="Simulated / illustrative overlay — not an official nationwide boundary"
+                                    className="ml-1.5 inline-flex items-center rounded bg-amber-500/18 px-1 py-0.5 text-[9px] font-bold uppercase text-amber-800 dark:text-amber-300"
+                                  >
+                                    Sim
+                                  </span>
+                                ) : (
+                                  <span
+                                    title="Official / authoritative baseline dataset"
+                                    className="ml-1.5 inline-flex items-center rounded bg-emerald-600/14 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-800 dark:text-emerald-300"
+                                  >
+                                    Official
+                                  </span>
+                                )}
+                                {layer.communityShield && tier !== "tier3_regulator" && tier !== "admin" && (
                                   <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-purple-600/15 px-1 py-0.5 text-[9px] font-semibold text-purple-700 dark:text-purple-300">
                                     <Shield className="h-2.5 w-2.5" /> 1km Shield
                                   </span>
@@ -640,8 +656,8 @@ export function LayerDrawer({
                               title={`About ${layer.name}`}
                               className={`mt-0.5 shrink-0 rounded-full p-0.5 transition ${
                                 infoOpen
-                                  ? "bg-[#006D77] text-white"
-                                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[#006D77]"
+                                  ? "bg-[#015193] text-white"
+                                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[#015193]"
                               }`}
                             >
                               <Info className="h-3.5 w-3.5" />
@@ -650,7 +666,7 @@ export function LayerDrawer({
 
                           {/* Expandable Layer Explanation Card */}
                           {infoOpen && (
-                            <div className="ml-5 rounded-lg border border-[#006D77]/30 bg-[var(--bg-primary)] p-2.5 text-[11px] leading-relaxed shadow-sm">
+                            <div className="ml-5 rounded-lg border border-[#015193]/30 bg-[var(--bg-primary)] p-2.5 text-[11px] leading-relaxed shadow-sm">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-semibold text-[var(--text-primary)]">About this Layer</span>
                                 <span
@@ -659,7 +675,7 @@ export function LayerDrawer({
                                       ? "bg-red-600/15 text-red-700 dark:text-red-300"
                                       : layer.sensitivity === "conditional"
                                       ? "bg-amber-500/20 text-amber-800 dark:text-amber-300"
-                                      : "bg-[#006D77]/12 text-[#006D77] dark:text-[#1496A3]"
+                                      : "bg-[#015193]/12 text-[#015193] dark:text-[#87B9CF]"
                                   }`}
                                 >
                                   {layer.sensitivity === "no_go"
@@ -669,9 +685,13 @@ export function LayerDrawer({
                                     : "Informational"}
                                 </span>
                               </div>
-                              {layer.simulated && (
+                              {layer.simulated ? (
                                 <div className="mt-1.5 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-800 dark:text-amber-300">
-                                  <strong>Simulated Layer:</strong> Illustrative sandbox data for demonstration only — not official nationwide records.
+                                  <strong>Simulated Overlay (Sim):</strong> Illustrative sandbox data for demonstration only — not official statutory boundaries.
+                                </div>
+                              ) : (
+                                <div className="mt-1.5 rounded border border-emerald-600/30 bg-emerald-600/10 px-2 py-1 text-[10px] font-medium text-emerald-800 dark:text-emerald-300">
+                                  <strong>Official Baseline:</strong> Grounded in authoritative international or Philippine registry records.
                                 </div>
                               )}
                               <p className="mt-1.5 text-[var(--text-secondary)]">{layer.description}</p>
@@ -691,7 +711,7 @@ export function LayerDrawer({
                                 step={0.05}
                                 value={state.opacity}
                                 onChange={(e) => onOpacityChange(layer.id, Number(e.target.value))}
-                                className="h-1 flex-1 accent-[#006D77]"
+                                className="h-1 flex-1 accent-[#015193]"
                               />
                               <span className="w-7 text-right text-[10px] text-[var(--text-secondary)]">
                                 {Math.round(state.opacity * 100)}%

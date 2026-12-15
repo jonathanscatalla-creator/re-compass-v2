@@ -10,6 +10,8 @@ import {
   type PowerPlantRevisionRow,
   type PowerPlantRow,
 } from "@/db/schema";
+import { canViewUnmaskedAncestralForTier } from "@/lib/auth/tierAuth";
+import type { AccessTier } from "@/lib/types";
 
 export interface PlantMetadataInput {
   plantCode?: string;
@@ -914,5 +916,71 @@ export async function listPlantsAsGeoJson(
         coordinates: [r.longitude, r.latitude],
       },
     })),
+  };
+}
+
+function isSensitivePlantRow(row: PowerPlantRow): boolean {
+  const haystack = `${row.coordinateSource} ${row.permitting} ${row.sourceDataset}`.toLowerCase();
+  return (
+    haystack.includes("customary") ||
+    haystack.includes("community shield") ||
+    haystack.includes("sensitivecoordinates") ||
+    haystack.includes("confidential")
+  );
+}
+
+export function sanitizePlantRowForTier(
+  row: PowerPlantRow,
+  tier: AccessTier
+): PowerPlantRow {
+  if (canViewUnmaskedAncestralForTier(tier) || !isSensitivePlantRow(row)) {
+    return row;
+  }
+  return {
+    ...row,
+    latitude: Number((Math.round(row.latitude / 0.01) * 0.01).toFixed(4)),
+    longitude: Number((Math.round(row.longitude / 0.01) * 0.01).toFixed(4)),
+    barangay: "",
+    coordinateSource: "1km Community Shield Grid",
+  };
+}
+
+export async function listPlantsAsGeoJsonForTier(
+  tier: AccessTier,
+  dbArg?: CompassDb
+): Promise<FeatureCollection<Point>> {
+  const fc = await listPlantsAsGeoJson(dbArg);
+  if (canViewUnmaskedAncestralForTier(tier)) {
+    return fc;
+  }
+  return {
+    type: "FeatureCollection",
+    features: fc.features.map((f) => {
+      const p = (f.properties || {}) as Record<string, unknown>;
+      const haystack = `${p.coordinateSource || ""} ${p.permitting || ""} ${p.sourceDataset || ""}`.toLowerCase();
+      const sensitive =
+        haystack.includes("customary") ||
+        haystack.includes("community shield") ||
+        haystack.includes("sensitivecoordinates") ||
+        haystack.includes("confidential");
+      if (!sensitive) return f;
+      const [lng, lat] = f.geometry.coordinates;
+      return {
+        ...f,
+        properties: {
+          ...p,
+          barangay: "",
+          coordinateSource: "1km Community Shield Grid",
+          maskedByCommunityShield: true,
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [
+            Number((Math.round(lng / 0.01) * 0.01).toFixed(4)),
+            Number((Math.round(lat / 0.01) * 0.01).toFixed(4)),
+          ],
+        },
+      };
+    }),
   };
 }

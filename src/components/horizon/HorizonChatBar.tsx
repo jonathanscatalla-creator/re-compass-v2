@@ -40,7 +40,7 @@ export function HorizonChatBar({
         <div className="pointer-events-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/97 p-3.5 shadow-2xl backdrop-blur">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2">
-              <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#006D77]/12 text-[#006D77] dark:bg-[#1496A3]/20 dark:text-[#1496A3]">
+              <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#015193]/12 text-[#015193] dark:bg-[#87B9CF]/20 dark:text-[#87B9CF]">
                 <Sparkles className="h-3.5 w-3.5" />
               </div>
               <div>
@@ -67,7 +67,7 @@ export function HorizonChatBar({
               {result.appliedFilters.map((f) => (
                 <span
                   key={f}
-                  className="rounded-full bg-[#006D77]/10 px-2 py-0.5 text-[10px] font-semibold text-[#006D77] dark:bg-[#1496A3]/20 dark:text-[#1496A3]"
+                  className="rounded-full bg-[#015193]/10 px-2 py-0.5 text-[10px] font-semibold text-[#015193] dark:bg-[#87B9CF]/20 dark:text-[#87B9CF]"
                 >
                   {f}
                 </span>
@@ -75,7 +75,7 @@ export function HorizonChatBar({
               <button
                 type="button"
                 onClick={onClearResult}
-                className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[#006D77]"
+                className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[#015193]"
               >
                 <RotateCcw className="h-2.5 w-2.5" /> Reset map filter
               </button>
@@ -92,13 +92,13 @@ export function HorizonChatBar({
                   className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] transition hover:bg-[var(--bg-secondary)]"
                 >
                   <span className="flex items-center gap-1.5 truncate font-medium text-[var(--text-primary)]">
-                    <MapPin className="h-3 w-3 shrink-0 text-[#006D77]" />
+                    <MapPin className="h-3 w-3 shrink-0 text-[#015193]" />
                     <span className="truncate">{m.facilityName}</span>
                     <span className="text-[10px] text-[var(--text-secondary)]">
                       ({m.municipality ? `${m.municipality}, ` : ""}{m.province})
                     </span>
                   </span>
-                  <span className="shrink-0 font-semibold text-[#006D77] dark:text-[#1496A3]">
+                  <span className="shrink-0 font-semibold text-[#015193] dark:text-[#87B9CF]">
                     {m.installedMw > 0 ? `${m.installedMw} MW` : m.fuelType}
                   </span>
                 </button>
@@ -116,7 +116,7 @@ export function HorizonChatBar({
               key={q}
               type="button"
               onClick={() => onSubmitQuery(q)}
-              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 px-2.5 py-1 text-[10px] font-medium text-[var(--text-secondary)] shadow-sm backdrop-blur transition hover:border-[#006D77] hover:text-[#006D77]"
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 px-2.5 py-1 text-[10px] font-medium text-[var(--text-secondary)] shadow-sm backdrop-blur transition hover:border-[#015193] hover:text-[#015193]"
             >
               {q}
             </button>
@@ -127,9 +127,9 @@ export function HorizonChatBar({
       {/* Clean Chat Input Bar */}
       <form
         onSubmit={handleSubmit}
-        className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/96 px-3.5 py-2 shadow-xl backdrop-blur focus-within:border-[#006D77]"
+        className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/96 px-3.5 py-2 shadow-xl backdrop-blur focus-within:border-[#015193]"
       >
-        <Sparkles className="h-4 w-4 shrink-0 text-[#006D77] dark:text-[#1496A3]" />
+        <Sparkles className="h-4 w-4 shrink-0 text-[#015193] dark:text-[#87B9CF]" />
         <input
           type="text"
           value={input}
@@ -141,7 +141,7 @@ export function HorizonChatBar({
           type="submit"
           disabled={!input.trim()}
           aria-label="Run Horizon spatial query"
-          className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#006D77] text-white transition hover:bg-[#00565E] disabled:opacity-40"
+          className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#015193] text-white transition hover:bg-[#013F75] disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
         </button>

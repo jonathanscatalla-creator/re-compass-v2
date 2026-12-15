@@ -343,7 +343,7 @@ export function AdminDatabaseWorkspace() {
 
   if (!user?.isAdmin || !adminToken) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-xl flex-col items-center justify-center px-4 text-center">
+      <main className="mx-auto flex min-h-[calc(100vh-3.75rem)] max-w-xl flex-col items-center justify-center px-4 text-center">
         <AlertCircle className="h-8 w-8 text-amber-600" />
         <h1 className="mt-3 font-display text-xl font-bold text-[var(--text-primary)]">
           Administrator Authentication Required
@@ -365,12 +365,12 @@ export function AdminDatabaseWorkspace() {
   const isLoadingTable = isPowerPlants ? loadingPlants : loadingLayerFeatures;
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] bg-[var(--bg-primary)]">
+    <div className="flex min-h-[calc(100vh-3.75rem)] bg-[var(--bg-primary)]">
       {/* Left Dataset Navigation Sidebar (260px) */}
-      <aside className="hidden w-[264px] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] md:flex">
+      <aside className="hidden w-[264px] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] md:flex">
         <div className="border-b border-[var(--border-subtle)] px-4 py-3.5">
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-[#006D77] dark:text-[#1496A3]" />
+            <Database className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
             <span className="font-display text-sm font-bold text-[var(--text-primary)]">
               Spatial Feature Database
             </span>
@@ -412,7 +412,7 @@ export function AdminDatabaseWorkspace() {
                         onClick={() => handleDatasetChange(layer.id)}
                         className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
                           active
-                            ? "bg-[#006D77] font-semibold text-white"
+                            ? "bg-[#015193] font-semibold text-white"
                             : "text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
                         }`}
                       >
@@ -420,7 +420,7 @@ export function AdminDatabaseWorkspace() {
                         {changeTotal > 0 && (
                           <span
                             className={`shrink-0 font-mono text-[10px] tabular-nums ${
-                              active ? "text-white/85" : "text-[#006D77] dark:text-[#1496A3]"
+                              active ? "text-white/85" : "text-[#015193] dark:text-[#87B9CF]"
                             }`}
                           >
                             {changeTotal}
@@ -443,7 +443,7 @@ export function AdminDatabaseWorkspace() {
               onClick={() => handleDatasetChange(REPORTS_VIEW_ID)}
               className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
                 isReportsView
-                  ? "bg-[#006D77] font-semibold text-white"
+                  ? "bg-[#015193] font-semibold text-white"
                   : "text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
               }`}
             >
@@ -470,7 +470,7 @@ export function AdminDatabaseWorkspace() {
               onClick={() => handleDatasetChange(AUDIT_VIEW_ID)}
               className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
                 isAuditView
-                  ? "bg-[#006D77] font-semibold text-white"
+                  ? "bg-[#015193] font-semibold text-white"
                   : "text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
               }`}
             >
@@ -555,7 +555,7 @@ export function AdminDatabaseWorkspace() {
                     setLayerModalState({ open: true, mode: "create", feature: null });
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#00565E]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#013F75]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Feature
@@ -639,7 +639,7 @@ export function AdminDatabaseWorkspace() {
                         <td className="px-4 py-2.5 text-[var(--text-primary)]">
                           {entry.featureName || entry.featureKey}
                         </td>
-                        <td className="px-4 py-2.5 font-medium capitalize text-[#006D77] dark:text-[#1496A3]">
+                        <td className="px-4 py-2.5 font-medium capitalize text-[#015193] dark:text-[#87B9CF]">
                           {entry.action}
                         </td>
                         <td className="px-4 py-2.5 text-[var(--text-secondary)]">{entry.changedBy}</td>
@@ -667,7 +667,7 @@ export function AdminDatabaseWorkspace() {
                     setPage(1);
                   }}
                   placeholder="Search features by name, province, developer, or attribute…"
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                 />
               </div>
 
@@ -689,7 +689,7 @@ export function AdminDatabaseWorkspace() {
                     }}
                     className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition tabular-nums ${
                       filter === tab.key
-                        ? "bg-[#006D77] text-white"
+                        ? "bg-[#015193] text-white"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -724,7 +724,7 @@ export function AdminDatabaseWorkspace() {
                       <button
                         type="button"
                         onClick={() => setPlantModalState({ open: true, mode: "create", plant: null })}
-                        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00565E]"
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F75]"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add Power Plant
                       </button>
@@ -785,7 +785,7 @@ export function AdminDatabaseWorkspace() {
                                   onClick={() =>
                                     setPlantModalState({ open: true, mode: "edit", plant })
                                   }
-                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#006D77]"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#015193]"
                                 >
                                   <Pencil className="h-3 w-3" /> Edit
                                 </button>
@@ -793,7 +793,7 @@ export function AdminDatabaseWorkspace() {
                                   type="button"
                                   onClick={() => setHistoryPlantId(plant.id)}
                                   title="View SHA-256 Revision History"
-                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[#006D77] hover:text-[var(--text-primary)]"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[#015193] hover:text-[var(--text-primary)]"
                                 >
                                   <History className="h-3 w-3" />
                                 </button>
@@ -841,7 +841,7 @@ export function AdminDatabaseWorkspace() {
                       onClick={() =>
                         setLayerModalState({ open: true, mode: "create", feature: null })
                       }
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00565E]"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white hover:bg-[#013F75]"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add Feature
                     </button>
@@ -891,7 +891,7 @@ export function AdminDatabaseWorkspace() {
                                   : feat.mutationState === "added"
                                   ? "text-emerald-700 dark:text-emerald-400"
                                   : feat.mutationState === "modified"
-                                  ? "text-[#006D77] dark:text-[#1496A3]"
+                                  ? "text-[#015193] dark:text-[#87B9CF]"
                                   : "text-[var(--text-secondary)]"
                               }
                             >
@@ -910,7 +910,7 @@ export function AdminDatabaseWorkspace() {
                                       feature: feat,
                                     })
                                   }
-                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#006D77]"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#015193]"
                                 >
                                   <Pencil className="h-3 w-3" /> Edit Metadata
                                 </button>
@@ -1048,7 +1048,7 @@ export function AdminDatabaseWorkspace() {
 
       {/* Remove Feature Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#192B41]/60 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleConfirmDelete}
             className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-6 shadow-2xl"

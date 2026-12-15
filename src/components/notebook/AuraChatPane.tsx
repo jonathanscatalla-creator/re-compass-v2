@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Send,
   Sparkles,
@@ -18,6 +18,8 @@ import {
   RotateCcw,
   Square,
   FileCheck2,
+  FlaskConical,
+  RefreshCw,
 } from "lucide-react";
 import { useAppState } from "@/context/AppStateContext";
 import type { AuraCitation, ChatMessage, RegulatorySource } from "@/lib/types";
@@ -105,7 +107,7 @@ function NotebookProse({
             disabled={!target}
             onClick={() => target && onHighlightSource(target.sourceId)}
             title={target ? `${target.shortCode}: ${target.sourceTitle}` : `Source ${num}`}
-            className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#006D77]/15 px-1 align-super text-[10px] font-bold text-[#006D77] transition hover:bg-[#006D77] hover:text-white disabled:opacity-45 dark:bg-[#1496A3]/25 dark:text-[#1496A3]"
+            className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-[#E5F0F6] px-1 align-super text-[10px] font-bold text-[#015193] transition hover:bg-[#015193] hover:text-[#FDF8F0] disabled:opacity-45 dark:bg-[#1E344D] dark:text-[#87B9CF] dark:hover:bg-[#004FFF]"
           >
             {num}
           </button>
@@ -173,16 +175,53 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
     language,
     activeScreening,
     setActiveScreening,
+    chatMessages: messages,
+    setChatMessages: setMessages,
+    auraMode,
+    setAuraMode,
   } = useAppState();
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+  const [hasApiKey, setHasApiKey] = useState<boolean | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const checkAuraStatus = useCallback(async () => {
+    setCheckingStatus(true);
+    try {
+      const res = await fetch("/api/aura/status", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { hasApiKey?: boolean };
+      if (typeof data.hasApiKey === "boolean") {
+        setHasApiKey(data.hasApiKey);
+      }
+    } catch {
+      // Fall back quietly; /api/aura/chat handles Demo Simulation automatically if key is absent
+      setHasApiKey((prev) => (prev === null ? false : prev));
+    } finally {
+      setCheckingStatus(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkAuraStatus();
+  }, [checkAuraStatus]);
+
+  const effectiveMode: "live" | "demo" =
+    auraMode === "demo"
+      ? "demo"
+      : auraMode === "live"
+      ? hasApiKey === false
+        ? "demo"
+        : "live"
+      : hasApiKey === true
+      ? "live"
+      : "demo";
 
   const activeSources = useMemo(
     () => sources.filter((s) => selectedSourceIds.includes(s.id)),
@@ -256,6 +295,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
           lens,
           language,
           screening: activeScreening,
+          mode: auraMode,
         }),
       });
 
@@ -264,6 +304,8 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
         structured?: ChatMessage["structured"];
         groundedSourceCount?: number;
         groundedSourceCodes?: string[];
+        mode?: "live" | "demo";
+        hasApiKey?: boolean;
         error?: string;
       } = {};
       try {
@@ -273,6 +315,10 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
       }
       if (!res.ok) {
         throw new Error(data.error || `Aura could not complete the request (HTTP ${res.status}).`);
+      }
+
+      if (typeof data.hasApiKey === "boolean") {
+        setHasApiKey(data.hasApiKey);
       }
 
       const botMsg: ChatMessage = {
@@ -288,6 +334,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
         groundedSourceCodes: Array.isArray(data.groundedSourceCodes)
           ? data.groundedSourceCodes
           : activeSources.map((s) => s.shortCode),
+        responseMode: data.mode ?? effectiveMode,
       };
       setMessages((prev) => [...prev, botMsg]);
     } catch (err) {
@@ -353,44 +400,103 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
   };
 
   return (
-    <section className="flex h-full flex-col bg-[var(--bg-primary)]">
+    <section className="flex h-full flex-col bg-[var(--bg-surface)]">
       {/* Chat Header */}
       <div className="border-b border-[var(--border-subtle)] px-5 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#006D77]/12 text-[#006D77] dark:bg-[#1496A3]/20 dark:text-[#1496A3]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F0F6] text-[#015193] dark:bg-[#1E344D] dark:text-[#87B9CF]">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">Aura Chat</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">Aura Chat</h2>
+                {effectiveMode === "demo" && (
+                  <span
+                    title={
+                      hasApiKey === false
+                        ? "Auto Demo Simulation active (no GEMINI_API_KEY configured). Answers remain strictly grounded in your checked sources."
+                        : "Demo Simulation mode enabled. Switch back to Live API anytime."
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-[#A67A41]/35 bg-[#A67A41]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#8C622B] dark:border-[#F39C4B]/35 dark:bg-[#F39C4B]/10 dark:text-[#F39C4B]"
+                  >
+                    <FlaskConical className="h-2.5 w-2.5" />
+                    Demo Simulation
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 Grounded exclusively in {activeSources.length} selected source
                 {activeSources.length === 1 ? "" : "s"}
               </p>
             </div>
           </div>
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                cancelGeneration();
-                setMessages([]);
-              }}
-              className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]"
-            >
-              New chat
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {hasApiKey === true ? (
+              <div
+                className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-0.5 text-[10px] font-semibold"
+                role="group"
+                aria-label="Aura execution mode"
+              >
+                <button
+                  type="button"
+                  onClick={() => setAuraMode("live")}
+                  className={`rounded px-2 py-0.5 transition ${
+                    effectiveMode === "live"
+                      ? "bg-[#015193] text-[#FDF8F0] dark:bg-[#004FFF]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  Live API
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuraMode("demo")}
+                  className={`rounded px-2 py-0.5 transition ${
+                    effectiveMode === "demo"
+                      ? "bg-[#A67A41] text-[#FDF8F0] dark:bg-[#B8843F]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  Demo Sim
+                </button>
+              </div>
+            ) : hasApiKey === false ? (
+              <button
+                type="button"
+                onClick={checkAuraStatus}
+                disabled={checkingStatus}
+                title="Re-check if GEMINI_API_KEY has been configured"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-1 text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[#015193] hover:text-[var(--text-primary)] disabled:opacity-50 dark:hover:border-[#87B9CF]"
+              >
+                <RefreshCw className={`h-2.5 w-2.5 ${checkingStatus ? "animate-spin" : ""}`} />
+                Check API
+              </button>
+            ) : null}
+
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  cancelGeneration();
+                  setMessages([]);
+                }}
+                className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+              >
+                New chat
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Active Grounding Scope Strip */}
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-subtle)]/70 pt-2 text-[11px]">
           <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)]">
-            <FileCheck2 className="h-3 w-3 text-[#006D77] dark:text-[#1496A3]" />
+            <FileCheck2 className="h-3 w-3 text-[#015193] dark:text-[#87B9CF]" />
             Grounding scope:
           </span>
           {activeSources.length === 0 ? (
-            <span className="text-amber-700 dark:text-amber-300">
+            <span className="text-[#A67A41] dark:text-[#F39C4B]">
               No sources selected — check at least 1 document in Sources to ask Aura.
             </span>
           ) : (
@@ -401,7 +507,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                     type="button"
                     onClick={() => onHighlightSource(src.id)}
                     title={src.title}
-                    className="font-medium text-[#006D77] hover:underline dark:text-[#1496A3]"
+                    className="font-semibold text-[#015193] hover:underline dark:text-[#87B9CF]"
                   >
                     {src.shortCode}
                   </button>
@@ -422,11 +528,11 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
 
       {/* Attached Horizon Spatial Screening Context */}
       {activeScreening && (
-        <div className="mx-5 mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#006D77]/35 bg-[#006D77]/8 px-3.5 py-2 text-xs">
+        <div className="mx-5 mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#015193]/35 bg-[#E5F0F6] px-3.5 py-2 text-xs dark:border-[#87B9CF]/35 dark:bg-[#1E344D]">
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#006D77] dark:text-[#1496A3]" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#015193] dark:text-[#87B9CF]" />
             <span>
-              <strong>Horizon Screening Attached:</strong> {activeScreening.verdict} •{" "}
+              <strong>Horizon Screening Attached:</strong> {activeScreening.verdict} ·{" "}
               {activeScreening.geometryType === "Polygon" ? `${activeScreening.areaHa} ha` : "Point Pin"} (
               {activeScreening.findings.length} overlap{activeScreening.findings.length === 1 ? "" : "s"})
             </span>
@@ -446,13 +552,13 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
         {messages.length === 0 ? (
           <div className="mx-auto flex max-w-xl flex-col items-center justify-center py-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#006D77]/12 text-[#006D77] dark:bg-[#1496A3]/20 dark:text-[#1496A3]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E5F0F6] text-[#015193] dark:bg-[#1E344D] dark:text-[#87B9CF]">
               <BookOpen className="h-6 w-6" />
             </div>
             <h3 className="mt-4 font-display text-xl font-bold text-[var(--text-primary)]">
               RE Compass Regulatory Notebook
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-body)]">
               {activeSources.length > 0 ? (
                 <>
                   Aura will answer strictly from your{" "}
@@ -476,9 +582,9 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                     key={prompt}
                     type="button"
                     onClick={() => sendMessage(prompt)}
-                    className="flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 py-2.5 text-left text-xs font-medium text-[var(--text-primary)] transition hover:border-[#006D77] hover:text-[#006D77] dark:hover:text-[#1496A3]"
+                    className="flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 py-2.5 text-left text-xs font-medium text-[var(--text-primary)] transition hover:border-[#015193] hover:text-[#015193] dark:hover:border-[#87B9CF] dark:hover:text-[#87B9CF]"
                   >
-                    <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-[#006D77] dark:text-[#1496A3]" />
+                    <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-[#015193] dark:text-[#87B9CF]" />
                     <span>{prompt}</span>
                   </button>
                 ))}
@@ -492,7 +598,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
               className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
               {msg.role === "user" ? (
-                <div className="max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[#006D77] px-4 py-2.5 text-sm text-white shadow-sm">
+                <div className="max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[#015193] px-4 py-2.5 text-sm text-[#FDF8F0] shadow-sm dark:bg-[#004FFF]">
                   {msg.text}
                 </div>
               ) : msg.error ? (
@@ -522,8 +628,8 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                         : tone === "conditional"
                         ? "border-amber-500/40 bg-amber-500/12 text-amber-900 dark:text-amber-200"
                         : tone === "low_conflict"
-                        ? "border-emerald-600/35 bg-emerald-600/10 text-emerald-900 dark:text-emerald-200"
-                        : "border-[#006D77]/35 bg-[#006D77]/10 text-[var(--text-primary)]";
+                        ? "border-[#5EA031]/35 bg-[#5EA031]/10 text-[#3B6B1E] dark:text-[#9DD478]"
+                        : "border-[#015193]/35 bg-[#E5F0F6] text-[var(--text-primary)] dark:border-[#87B9CF]/35 dark:bg-[#1E344D]";
                     const Icon =
                       tone === "no_go"
                         ? AlertOctagon
@@ -544,29 +650,29 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                             type="button"
                             onClick={() => handleCopyReply(msg)}
                             title="Copy response"
-                            className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"
+                            className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]"
                           >
                             {copiedMsgId === msg.id ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              <Check className="h-3.5 w-3.5 text-[#5EA031]" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
                           </button>
                         </div>
                         <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
-                          <div className="rounded-lg bg-[var(--bg-primary)]/85 p-2.5 text-[var(--text-primary)]">
+                          <div className="rounded-lg bg-[var(--bg-surface)]/90 p-2.5 text-[var(--text-primary)]">
                             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                               Local &amp; Ecological Reality
                             </div>
-                            <p className="mt-1 leading-relaxed">
+                            <p className="mt-1 leading-relaxed text-[var(--text-body)]">
                               {msg.structured.visualSummary.localEcologicalReality}
                             </p>
                           </div>
-                          <div className="rounded-lg bg-[var(--bg-primary)]/85 p-2.5 text-[var(--text-primary)]">
-                            <div className="text-[10px] font-bold uppercase tracking-wider text-[#006D77] dark:text-[#1496A3]">
+                          <div className="rounded-lg bg-[var(--bg-surface)]/90 p-2.5 text-[var(--text-primary)]">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-[#015193] dark:text-[#87B9CF]">
                               Practical Next Step
                             </div>
-                            <p className="mt-1 leading-relaxed">
+                            <p className="mt-1 leading-relaxed text-[var(--text-body)]">
                               {msg.structured.visualSummary.practicalNextStep}
                             </p>
                           </div>
@@ -577,8 +683,8 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
 
                   {/* Interpretive Warning Banner */}
                   {msg.structured.multiFrameworkSynthesis && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <div className="flex items-start gap-2 rounded-lg border border-[#A67A41]/40 bg-[#A67A41]/10 px-3 py-2 text-[11px] text-[#564A31] dark:text-[#E5C18D]">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E67E22]" />
                       <span>
                         <strong>Multi-Framework Synthesis Notice:</strong> Synthesized across{" "}
                         {msg.structured.frameworksReferenced.join(", ") || "multiple policy frameworks"}. Confirm
@@ -596,7 +702,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
 
                   {/* Expandable Accordion for Grounded Legal Citations & Excerpts */}
                   {msg.structured.citations.length > 0 && (
-                    <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-xs">
+                    <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
                       <summary className="cursor-pointer font-semibold text-[var(--text-primary)]">
                         Grounded Citations &amp; Source Excerpts ({msg.structured.citations.length})
                       </summary>
@@ -606,7 +712,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                             <button
                               type="button"
                               onClick={() => onHighlightSource(c.sourceId)}
-                              className="text-left font-semibold text-[#006D77] hover:underline dark:text-[#1496A3]"
+                              className="text-left font-semibold text-[#015193] hover:underline dark:text-[#87B9CF]"
                             >
                               [{c.index}] {c.shortCode} — {c.sourceTitle}
                             </button>
@@ -618,15 +724,30 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                   )}
 
                   {/* Grounding Metadata Footer */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)]/70 pt-2 text-[11px] text-[var(--text-secondary)]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <FileCheck2 className="h-3 w-3 text-[#006D77] dark:text-[#1496A3]" />
-                      Grounded in {msg.groundedSourceCount ?? msg.structured.citations.length} selected source
-                      {(msg.groundedSourceCount ?? msg.structured.citations.length) === 1 ? "" : "s"}
-                    </span>
-                    {msg.structured.citations.length > 0 && (
-                      <span>Click any [n] citation to jump to that source</span>
-                    )}
+                  <div className="space-y-1 border-t border-[var(--border-subtle)]/70 pt-2 text-[11px] text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileCheck2 className="h-3 w-3 text-[#015193] dark:text-[#87B9CF]" />
+                        Grounded in {msg.groundedSourceCount ?? msg.structured.citations.length} selected source
+                        {(msg.groundedSourceCount ?? msg.structured.citations.length) === 1 ? "" : "s"}
+                        {msg.responseMode === "demo" ? (
+                          <span className="rounded border border-[#A67A41]/30 bg-[#A67A41]/10 px-1.5 py-0.2 text-[10px] font-semibold text-[#8C622B] dark:text-[#F39C4B]">
+                            Demo Simulation
+                          </span>
+                        ) : msg.responseMode === "live" ? (
+                          <span className="rounded border border-[#015193]/25 bg-[#E5F0F6] px-1.5 py-0.2 text-[10px] font-semibold text-[#015193] dark:bg-[#1E344D] dark:text-[#87B9CF]">
+                            Live Gemini
+                          </span>
+                        ) : null}
+                      </span>
+                      {msg.structured.citations.length > 0 && (
+                        <span>Click any [n] citation to jump to that source</span>
+                      )}
+                    </div>
+                    <p className="text-[10px] leading-snug text-[var(--text-secondary)]">
+                      Indicative upstream decision support only — not a statutory determination, DENR ECC,
+                      PAMB clearance, or NCIP Living Consent (FPIC).
+                    </p>
                   </div>
 
                   {/* Follow-Up Question Buttons */}
@@ -638,7 +759,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
                           type="button"
                           disabled={sending || activeSources.length === 0}
                           onClick={() => sendMessage(fq)}
-                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[#006D77] hover:text-[#006D77] disabled:opacity-50 dark:hover:text-[#1496A3]"
+                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[#015193] hover:text-[#015193] disabled:opacity-50 dark:hover:border-[#87B9CF] dark:hover:text-[#87B9CF]"
                         >
                           {fq}
                         </button>
@@ -654,7 +775,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
         {sending && (
           <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
             <div className="flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-[#006D77] dark:text-[#1496A3]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#015193] dark:text-[#87B9CF]" />
               <span>
                 Aura is grounding a response across {activeSources.length} selected source
                 {activeSources.length === 1 ? "" : "s"}…
@@ -676,9 +797,9 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
       {/* Multi-line Chat Composer */}
       <form
         onSubmit={handleSubmit}
-        className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] px-5 py-3.5"
+        className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5"
       >
-        <div className="flex items-end gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2 focus-within:border-[#006D77]">
+        <div className="flex items-end gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2 focus-within:border-[#015193] dark:focus-within:border-[#87B9CF]">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -709,7 +830,7 @@ export function AuraChatPane({ onHighlightSource }: AuraChatPaneProps) {
               type="submit"
               disabled={!input.trim() || activeSources.length === 0}
               aria-label="Send message to Aura"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#006D77] text-white transition hover:bg-[#00565E] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#015193] text-[#FDF8F0] transition hover:bg-[#013F75] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#004FFF] dark:hover:bg-[#0040D4]"
             >
               <Send className="h-4 w-4" />
             </button>

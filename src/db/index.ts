@@ -13,25 +13,64 @@ export type CompassDb = LibSQLDatabase<typeof schema>;
 let cachedClient: Client | null = null;
 let cachedDb: CompassDb | null = null;
 let schemaInitialized = false;
+let storageNoticeLogged = false;
 
-function getDbUrl(): string {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+export interface ResolvedDbLocation {
+  url: string;
+  mode: "env" | "local" | "tmpdir";
+  isEphemeral: boolean;
+}
+
+export function resolveDbLocation(): ResolvedDbLocation {
+  if (process.env.DATABASE_URL?.trim()) {
+    return {
+      url: process.env.DATABASE_URL.trim(),
+      mode: "env",
+      isEphemeral: false,
+    };
+  }
   try {
     fs.mkdirSync(DEFAULT_DB_DIR, { recursive: true });
     fs.accessSync(DEFAULT_DB_DIR, fs.constants.W_OK);
     const normalized = DEFAULT_DB_FILE.replace(/\\/g, "/");
-    return `file:${normalized}`;
+    return {
+      url: `file:${normalized}`,
+      mode: "local",
+      isEphemeral: false,
+    };
   } catch {
     const tmpDir = path.join(os.tmpdir(), "re-compass-data");
     fs.mkdirSync(tmpDir, { recursive: true });
     const tmpFile = path.join(tmpDir, "re-compass.db").replace(/\\/g, "/");
-    return `file:${tmpFile}`;
+    return {
+      url: `file:${tmpFile}`,
+      mode: "tmpdir",
+      isEphemeral: true,
+    };
+  }
+}
+
+function logStorageModeOnce(loc: ResolvedDbLocation): void {
+  if (storageNoticeLogged) return;
+  storageNoticeLogged = true;
+
+  if (loc.mode === "tmpdir") {
+    console.warn(
+      "[RE Compass DB WARNING] Persistent directory ./data is not writable and DATABASE_URL is unset. Falling back to ephemeral os.tmpdir() storage (%s). Admin credentials, active sessions, power plant revisions, spatial mutations, and feature reports MAY NOT PERSIST across server restarts or container resets. Set DATABASE_URL or mount a writable ./data volume for production.",
+      loc.url
+    );
+  } else if (loc.mode === "local") {
+    console.info("[RE Compass DB] Using local SQLite database at %s", loc.url);
+  } else {
+    console.info("[RE Compass DB] Using configured DATABASE_URL storage.");
   }
 }
 
 export function getLibsqlClient(): Client {
   if (!cachedClient) {
-    cachedClient = createClient({ url: getDbUrl() });
+    const loc = resolveDbLocation();
+    logStorageModeOnce(loc);
+    cachedClient = createClient({ url: loc.url });
   }
   return cachedClient;
 }

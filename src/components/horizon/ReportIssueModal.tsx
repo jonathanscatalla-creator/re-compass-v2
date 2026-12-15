@@ -14,6 +14,7 @@ import {
   Ticket,
   Clock,
 } from "lucide-react";
+import { useAppState } from "@/context/AppStateContext";
 import type { SelectedMapFeature } from "@/components/horizon/FeatureInfoCard";
 import {
   REPORT_DISPOSITION_LABELS,
@@ -41,7 +42,7 @@ function getStatusBadgeClasses(status: string): string {
     case "dismissed":
       return "border-slate-500/30 bg-slate-500/12 text-slate-700 dark:text-slate-300";
     default:
-      return "border-[#006D77]/35 bg-[#006D77]/12 text-[#006D77] dark:text-[#7DD3DC]";
+      return "border-[#015193]/35 bg-[#015193]/12 text-[#015193] dark:text-[#7DD3DC]";
   }
 }
 
@@ -51,6 +52,7 @@ export function ReportIssueModal({
   defaultReporterTier = "tier1_public",
   onClose,
 }: ReportIssueModalProps) {
+  const { getAuthHeaders } = useAppState();
   const [activeTab, setActiveTab] = useState<"submit" | "lookup">(
     feature ? initialTab : "lookup"
   );
@@ -92,7 +94,10 @@ export function ReportIssueModal({
     try {
       const res = await fetch("/api/reports", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
         body: JSON.stringify({
           layerId: feature.layerId || "",
           layerName: feature.layerName || feature.badge,
@@ -165,7 +170,7 @@ export function ReportIssueModal({
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
-              <Flag className="h-4 w-4 text-[#006D77] dark:text-[#1496A3]" />
+              <Flag className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
                 {activeTab === "submit"
                   ? "Report Inaccurate or Missing Information"
@@ -197,7 +202,7 @@ export function ReportIssueModal({
               onClick={() => setActiveTab("submit")}
               className={`border-b-2 px-3 py-2 text-xs font-semibold transition ${
                 activeTab === "submit"
-                  ? "border-[#006D77] text-[#006D77] dark:border-[#1496A3] dark:text-[#1496A3]"
+                  ? "border-[#015193] text-[#015193] dark:border-[#87B9CF] dark:text-[#87B9CF]"
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -208,7 +213,7 @@ export function ReportIssueModal({
               onClick={() => setActiveTab("lookup")}
               className={`border-b-2 px-3 py-2 text-xs font-semibold transition ${
                 activeTab === "lookup"
-                  ? "border-[#006D77] text-[#006D77] dark:border-[#1496A3] dark:text-[#1496A3]"
+                  ? "border-[#015193] text-[#015193] dark:border-[#87B9CF] dark:text-[#87B9CF]"
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -234,20 +239,20 @@ export function ReportIssueModal({
                 </div>
 
                 {/* Copyable Ticket Number Card */}
-                <div className="rounded-xl border border-[#006D77]/35 bg-[var(--bg-secondary)] p-4">
+                <div className="rounded-xl border border-[#015193]/35 bg-[var(--bg-secondary)] p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                         Your Report Ticket Number
                       </div>
-                      <div className="mt-1 font-mono text-xl font-bold tracking-wide text-[#006D77] dark:text-[#1496A3]">
+                      <div className="mt-1 font-mono text-xl font-bold tracking-wide text-[#015193] dark:text-[#87B9CF]">
                         {submittedResult.report.ticketNumber}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopyTicket(submittedResult.report.ticketNumber)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#00565E]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#013F75]"
                     >
                       {copiedTicket ? (
                         <>
@@ -272,11 +277,11 @@ export function ReportIssueModal({
                   <div
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed ${
                       submittedResult.emailDelivery.status === "sent"
-                        ? "border-[#006D77]/30 bg-[#006D77]/8 text-[var(--text-primary)]"
+                        ? "border-[#015193]/30 bg-[#015193]/8 text-[var(--text-primary)]"
                         : "border-amber-500/35 bg-amber-500/10 text-[var(--text-primary)]"
                     }`}
                   >
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#006D77] dark:text-[#1496A3]" />
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#015193] dark:text-[#87B9CF]" />
                     <div>
                       {submittedResult.emailDelivery.status === "sent" ? (
                         <>
@@ -312,14 +317,14 @@ export function ReportIssueModal({
                       setActiveTab("lookup");
                       void runTicketLookup(submittedResult.report.ticketNumber);
                     }}
-                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#006D77]"
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#015193]"
                   >
                     View Ticket Status
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#00565E]"
+                    className="rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#013F75]"
                   >
                     Done
                   </button>
@@ -347,7 +352,7 @@ export function ReportIssueModal({
                     id="report-issue-type"
                     value={issueType}
                     onChange={(e) => setIssueType(e.target.value as ReportIssueType)}
-                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                   >
                     {REPORT_ISSUE_TYPE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -375,7 +380,7 @@ export function ReportIssueModal({
                     onChange={(e) => setAffectedFields(e.target.value)}
                     placeholder="e.g., Installed Capacity (MW), Developer, Coordinates, Status"
                     maxLength={300}
-                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                   />
                 </div>
 
@@ -396,7 +401,7 @@ export function ReportIssueModal({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe what is inaccurate or missing, and include the updated or verified information if known..."
-                    className="mt-1.5 w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                    className="mt-1.5 w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                   />
                 </div>
 
@@ -416,7 +421,7 @@ export function ReportIssueModal({
                     onChange={(e) => setEvidenceSource(e.target.value)}
                     placeholder="e.g., DOE LoEPP update, DENR proclamation, official URL, or field observation"
                     maxLength={500}
-                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                   />
                 </div>
 
@@ -437,7 +442,7 @@ export function ReportIssueModal({
                       onChange={(e) => setReporterName(e.target.value)}
                       placeholder="Optional"
                       maxLength={120}
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     />
                   </div>
                   <div>
@@ -455,7 +460,7 @@ export function ReportIssueModal({
                       onChange={(e) => setReporterEmail(e.target.value)}
                       placeholder="name@example.org (optional)"
                       maxLength={200}
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     />
                   </div>
                 </div>
@@ -477,7 +482,7 @@ export function ReportIssueModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#00565E] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#013F75] disabled:opacity-60"
                   >
                     {submitting ? (
                       <>
@@ -511,13 +516,13 @@ export function ReportIssueModal({
                     value={lookupInput}
                     onChange={(e) => setLookupInput(e.target.value)}
                     placeholder="Enter ticket number (e.g., REC-2026-XXXXXX)"
-                    className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] py-2 pl-8 pr-3 font-mono text-xs uppercase text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                    className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] py-2 pl-8 pr-3 font-mono text-xs uppercase text-[var(--text-primary)] outline-none focus:border-[#015193]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={lookingUp}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#00565E] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#013F75] disabled:opacity-60"
                 >
                   {lookingUp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Check Status"}
                 </button>
@@ -534,7 +539,7 @@ export function ReportIssueModal({
                 <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                     <div>
-                      <div className="font-mono text-sm font-bold text-[#006D77] dark:text-[#1496A3]">
+                      <div className="font-mono text-sm font-bold text-[#015193] dark:text-[#87B9CF]">
                         {lookedUpTicket.ticketNumber}
                       </div>
                       <div className="mt-0.5 text-xs font-semibold text-[var(--text-primary)]">
@@ -590,8 +595,8 @@ export function ReportIssueModal({
                   </dl>
 
                   {lookedUpTicket.resolutionNotes && (
-                    <div className="rounded-lg border border-[#006D77]/25 bg-[var(--bg-primary)] p-3 text-xs">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#006D77] dark:text-[#1496A3]">
+                    <div className="rounded-lg border border-[#015193]/25 bg-[var(--bg-primary)] p-3 text-xs">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#015193] dark:text-[#87B9CF]">
                         Administrator Resolution Notes
                       </div>
                       <p className="mt-1 leading-relaxed text-[var(--text-primary)]">

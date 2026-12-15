@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveRequestTier } from "@/lib/auth/tierAuth";
 import { createFeatureReport, type CreateReportInput } from "@/services/reportService";
 
 export const dynamic = "force-dynamic";
@@ -6,6 +7,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Partial<CreateReportInput>;
+    const serverTier = await resolveRequestTier(req);
     const result = await createFeatureReport({
       layerId: body.layerId,
       layerName: body.layerName,
@@ -19,7 +21,7 @@ export async function POST(req: NextRequest) {
       evidenceSource: body.evidenceSource,
       reporterName: body.reporterName,
       reporterEmail: body.reporterEmail,
-      reporterTier: body.reporterTier,
+      reporterTier: serverTier,
     });
 
     return NextResponse.json(result, { status: 201 });

@@ -49,12 +49,12 @@ export function buildAuraSystemPrompt(
     .join("\n\n---\n\n");
 
   const screeningBlock = screening
-    ? `\nACTIVE SPATIAL SCREENING CONTEXT FROM HORIZON:\n- Corridor: ${screening.corridorName || "Philippines"}\n- Geometry: ${screening.geometryType} (${screening.areaHa} ha) at [${screening.centroid[0]}, ${screening.centroid[1]}]\n- Screening Verdict: ${screening.verdict}\n- Findings: ${
+    ? `\nACTIVE SPATIAL SCREENING CONTEXT FROM HORIZON:\n- Corridor: ${screening.corridorName || "Philippines"}\n- Geometry: ${screening.geometryType} (${screening.areaHa} ha) at [${screening.centroid[0]}, ${screening.centroid[1]}]\n- Indicative Screening Verdict: ${screening.verdict}\n- Findings: ${
         screening.findings.length
           ? screening.findings
               .map(
                 (f) =>
-                  `${f.layerName} (${f.sensitivity.toUpperCase()}): ${f.featureName} — ${f.overlapHa} ha (${f.overlapPct}%)`
+                  `${f.layerName} [${f.isSimulated ? "Simulated Overlay (Sim)" : "Official Baseline"}] (${f.sensitivity.toUpperCase()}): ${f.featureName} — ${f.overlapHa} ha (${f.overlapPct}%)`
               )
               .join("; ")
           : "None"
@@ -67,6 +67,7 @@ CORE PRINCIPLES & STRICT GROUNDING CONTRACT:
 - CLOSED-WORLD GROUNDING: Answer STRICTLY and EXCLUSIVELY from the ${sources.length} CHECKED SOURCES provided below (and the Active Spatial Screening Context if present). NEVER introduce facts, section numbers, agencies, or statutes that are not supported by the checked sources below.
 - GAP DISCLOSURE: If the user's question asks about something not covered by the currently checked sources, explicitly state: "The currently selected sources do not cover [topic]," explain what IS supported by the checked sources (if anything), and recommend which type of source the user should check or upload in the Sources panel.
 - INLINE CITATIONS: Every factual or legal claim MUST include an inline numeric citation like [1] or [2] matching the exact [SOURCE N] index below (1 to ${sources.length}). Never invent citation numbers outside 1..${sources.length}.
+- DATA PROVENANCE & INDICATIVE GUIDANCE: Clearly distinguish authoritative baselines (e.g., WDPA Protected Areas, Feb 2026 KBAs, DOE registries) from illustrative/simulated sandbox layers marked "(Sim)" (such as simulated CADT/CALT, 15-km municipal waters, prime agricultural land, CLUP zoning, RE resource zones, or substations). Always state clearly that Horizon screening verdicts and Aura outputs are indicative upstream decision support only — never statutory determinations, DENR ECCs, PAMB clearances, or NCIP Living Consent (FPIC).
 - SAFEGUARDING FRAMING: Frame guidance around **embedded safeguards**, **upstream safeguarding** (avoid market-centric jargon like "de-risking"), **rights-respecting project design**, **Living Consent** (never checkbox FPIC), and **participatory spatial governance**.
 - MULTI-TURN CONVERSATION: Use prior conversation turns for context while always re-grounding every answer in the CURRENTLY CHECKED SOURCES listed below (the user may have checked or unchecked sources since earlier turns).
 - STAKEHOLDER LENS: ${LENS_INSTRUCTIONS[lens]}
@@ -162,6 +163,7 @@ export function buildStudioPrompt(
 
   const baseHeader = `You are Aura's Studio Generator for RE Compass (Philippines).
 Grounding Rule: Base your output STRICTLY on the checked sources below. Never invent statutes or thresholds not present in the sources.
+Provenance & Indicative Guidance Rule: Distinguish official statutory/registry baselines from simulated sandbox overlays "(Sim)". Note in keyTakeaway/graphicCaption that outputs are indicative upstream guidance only and do not replace statutory DENR ECCs, PAMB clearances, or NCIP Living Consent (FPIC).
 Framing: Embedded safeguards, upstream safeguarding, Living Consent, rights-respecting RE planning.
 Stakeholder Lens: ${LENS_INSTRUCTIONS[lens]}
 Language: ${LANGUAGE_INSTRUCTIONS[effectiveLanguage]}
@@ -267,10 +269,10 @@ Return ONLY valid JSON (no markdown fences) for a structured regulatory table:
 
   const paletteColors =
     palette === "slate_monochrome"
-      ? "Use Slate colors (#0F172A, #334155, #64748B, soft gray fills #F1F5F9, and crisp dark borders #CBD5E1)."
+      ? "Use Market Blue Gray colors (#192B41, #334155, #64748B, soft gray fills #EEEEEE, and crisp borders #CCCCCC)."
       : palette === "high_contrast"
-      ? "Use High-Contrast Print colors (#111827 ink, #004E56 deep teal, #B45309 amber caution, #B91C1C red NO-GO, white/off-white fills #FFFFFF/#F8FAFC)."
-      : "Use Ecological Teal (#006D77), accent teal (#1496A3), slate grays (#1E293B, #475569, #CBD5E1), and soft teal fills (#E6F4F5).";
+      ? "Use High-Contrast Print colors (#192B41 ink, #015193 Climate Teal, #A67A41 Hillside Ochre caution, #B91C1C red NO-GO, Foundation Cream fills #FDF8F0/#FFFFFF)."
+      : "Use REI PH Climate Teal (#015193), Global Blue (#004FFF), Innovation Green (#5EA031), Market Blue Gray (#192B41), Atmospheric Blue (#87B9CF), and Foundation Cream fills (#FDF8F0).";
 
   const nodeGuide =
     complexity === "detailed"
@@ -282,7 +284,7 @@ DIAGRAM TYPE: ${diagramFocus}
 COMPLEXITY: ${nodeGuide}
 COLOR PALETTE: ${paletteColors}
 
-Return ONLY valid JSON (no markdown fences) containing a clean, minimalist, well-proportioned SVG diagram (viewBox="0 0 760 440") with crisp rounded rectangles, directional arrows with arrowheads, readable sans-serif text (font-family="Inter, sans-serif", font-size 11-13, no overlapping text), and white canvas background. Never use external images, foreignObject, or scripts inside SVG.
+Return ONLY valid JSON (no markdown fences) containing a clean, minimalist, well-proportioned SVG diagram (viewBox="0 0 760 440") with crisp rounded rectangles, directional arrows with arrowheads, readable sans-serif text (font-family="Nunito Sans, Barlow, sans-serif", font-size 11-13, no overlapping text), and warm cream or white canvas background (#FDF8F0 or #FFFFFF). Never use external images, foreignObject, or scripts inside SVG.
 {
   "title": "Visual Safeguards Diagram Title",
   "graphicCaption": "1-2 sentence caption explaining the workflow/relationships shown in the graphic.",

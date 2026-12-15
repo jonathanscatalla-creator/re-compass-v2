@@ -24,6 +24,8 @@ export type SensitivityLevel = "no_go" | "conditional" | "informational";
 
 export type ScreeningVerdict = "NO-GO" | "CONDITIONAL / HIGH-RISK" | "LOW-CONFLICT";
 
+export type DataProvenance = "official" | "simulated";
+
 export type StudioOutputType = "summary" | "infographic" | "table" | "graphic";
 
 export interface AccessUser {
@@ -96,6 +98,9 @@ export interface OverlapFinding {
   overlapPct: number;
   safeguardGuidance: string;
   maskedByCommunityShield: boolean;
+  provenance: DataProvenance;
+  isSimulated: boolean;
+  sourceAttribution?: string;
 }
 
 export interface ScreeningResult {
@@ -109,6 +114,7 @@ export interface ScreeningResult {
   summaryHeadline: string;
   findings: OverlapFinding[];
   corridorName?: string;
+  provenanceDisclaimer?: string;
 }
 
 export type SourceCategoryId =
@@ -166,6 +172,8 @@ export interface AuraStructuredResponse {
   followUpQuestions?: string[];
 }
 
+export type AuraExecutionMode = "auto" | "live" | "demo";
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -176,6 +184,7 @@ export interface ChatMessage {
   attachedScreening?: ScreeningResult | null;
   groundedSourceCodes?: string[];
   groundedSourceCount?: number;
+  responseMode?: "live" | "demo";
 }
 
 export type StudioDetailLevel = "concise" | "standard" | "detailed";

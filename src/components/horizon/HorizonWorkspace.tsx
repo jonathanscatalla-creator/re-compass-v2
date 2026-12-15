@@ -27,8 +27,11 @@ import { runSpatialScreening } from "@/lib/spatial/screening";
 import { classifyFeatureSensitivity } from "@/lib/spatial/sensitivityClassifier";
 import { runHorizonPlantQuery, type HorizonQueryResult } from "@/lib/spatial/horizonQuery";
 import {
+  resetScreeningOnClear,
+  resetScreeningOnLayerSwitch,
+} from "@/lib/spatial/workspaceState";
+import {
   buildGeoHierarchyFromPowerPlants,
-  EMPTY_GEO_FILTER,
   filterByProjectStatus,
   filterByTechnology,
   filterFeaturesByGeo,
@@ -36,8 +39,6 @@ import {
   ISLAND_GROUP_BOUNDS,
   type GeoFilterState,
   type IslandGroup,
-  type ProjectStatusBucket,
-  type TechnologyBucket,
 } from "@/lib/spatial/geoFilter";
 import type {
   LayerCategoryId,
@@ -103,7 +104,25 @@ function buildOsmStyle(isDark: boolean, initialBasemap: BasemapMode): maplibregl
 export function HorizonWorkspace() {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
-  const { user, adminToken, dataVersion, openDossierInNotebook, sendScreeningToNotebook } = useAppState();
+  const {
+    user,
+    adminToken,
+    tierToken,
+    getAuthHeaders,
+    dataVersion,
+    openDossierInNotebook,
+    sendScreeningToNotebook,
+    activeScreening,
+    setActiveScreening,
+    horizonGeoFilter: geoFilter,
+    setHorizonGeoFilter: setGeoFilter,
+    horizonSelectedStatuses: selectedStatuses,
+    setHorizonSelectedStatuses: setSelectedStatuses,
+    horizonSelectedTechnologies: selectedTechnologies,
+    setHorizonSelectedTechnologies: setSelectedTechnologies,
+    horizonLayerStates: layerStates,
+    setHorizonLayerStates: setLayerStates,
+  } = useAppState();
   const tier = user?.tier || "tier1_public";
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -111,7 +130,6 @@ export function HorizonWorkspace() {
 
   const [manifest, setManifest] = useState<LayerManifest | null>(null);
   const [loadedLayers, setLoadedLayers] = useState<LoadedGeoJsonMap>({});
-  const [layerStates, setLayerStates] = useState<Record<string, LayerRuntimeState>>({});
   const [loadingData, setLoadingData] = useState(true);
   const [mapReady, setMapReady] = useState(false);
 
@@ -127,16 +145,15 @@ export function HorizonWorkspace() {
     initialTab: "submit" | "lookup";
   }>({ open: false, feature: null, initialTab: "submit" });
 
-  const [geoFilter, setGeoFilter] = useState<GeoFilterState>(EMPTY_GEO_FILTER);
-  const [selectedStatuses, setSelectedStatuses] = useState<ProjectStatusBucket[]>([]);
-  const [selectedTechnologies, setSelectedTechnologies] = useState<TechnologyBucket[]>([]);
-
   // Drawing & Screening state
   const [drawMode, setDrawMode] = useState<DrawMode>("none");
   const drawModeRef = useRef<DrawMode>("none");
   const [draftVertices, setDraftVertices] = useState<[number, number][]>([]);
   const draftVerticesRef = useRef<[number, number][]>([]);
   const [screeningResult, setScreeningResult] = useState<ScreeningResult | null>(null);
+  const [screeningLoading, setScreeningLoading] = useState(false);
+
+  const executeSpatialScreeningRef = useRef<(geom: Polygon | Point) => void>(() => {});
 
   useEffect(() => {
     drawModeRef.current = drawMode;
@@ -149,6 +166,7 @@ export function HorizonWorkspace() {
   // 1. Load manifest + all GeoJSON layers (Zero layers rendered until user toggles them)
   useEffect(() => {
     let active = true;
+    const headers = getAuthHeaders();
     async function loadAll() {
       try {
         const res = await fetch("/data/layers/manifest.json");
@@ -156,22 +174,26 @@ export function HorizonWorkspace() {
         if (!active) return;
         setManifest(m);
 
-        const initialStates: Record<string, LayerRuntimeState> = {};
         const allLayers = m.categories.flatMap((c) => c.layers);
-        for (const l of allLayers) {
-          // Clean Basemap Launch: zero pre-rendered layers
-          initialStates[l.id] = { visible: false, opacity: l.fillOpacity };
-        }
-        setLayerStates(initialStates);
+        setLayerStates((prev) => {
+          const next: Record<string, LayerRuntimeState> = { ...prev };
+          for (const l of allLayers) {
+            if (!next[l.id]) {
+              // Clean Basemap Launch: zero pre-rendered layers
+              next[l.id] = { visible: false, opacity: l.fillOpacity };
+            }
+          }
+          return next;
+        });
 
         const entries = await Promise.all(
           allLayers.map(async (l) => {
             try {
-              // Wire power_plants and all spatial layers to SQLite-backed merged API routes
+              // Wire power_plants and all spatial layers to SQLite-backed & tier-enforced API routes
               const url = l.powerPlantLayer
                 ? "/api/plants"
                 : `/api/layers/${encodeURIComponent(l.id)}`;
-              const r = await fetch(url);
+              const r = await fetch(url, { headers });
               if (!r.ok) return [l.id, { type: "FeatureCollection", features: [] }] as const;
               const fc = (await r.json()) as FeatureCollection<Geometry>;
               return [l.id, fc] as const;
@@ -190,7 +212,7 @@ export function HorizonWorkspace() {
     return () => {
       active = false;
     };
-  }, [dataVersion]);
+  }, [dataVersion, tier, adminToken, tierToken, getAuthHeaders, setLayerStates]);
 
   // Derive 4-level Philippine geographic hierarchy from BOTH power plants and DOE Awarded RE contracts
   const powerPlantsRaw = loadedLayers["tech_power_plants"];
@@ -336,7 +358,7 @@ export function HorizonWorkspace() {
         const geoMatched = filterFeaturesByGeo(rawFc, geoFilter, false);
         // Community Shield: generalize Indigenous / community-governed WDPA sites (ICCAs) on Tier 1 & 2
         const customary = geoMatched.features.filter((f) => f.properties?.customaryTerritory);
-        if (customary.length && tier !== "tier3_regulator") {
+        if (customary.length && tier !== "tier3_regulator" && tier !== "admin") {
           const others = geoMatched.features.filter((f) => !f.properties?.customaryTerritory);
           const masked = applyCommunityShield({ type: "FeatureCollection", features: customary }, tier, 1.0);
           displayFc = { type: "FeatureCollection", features: [...others, ...masked.features] };
@@ -429,7 +451,7 @@ export function HorizonWorkspace() {
                       "match",
                       ["downcase", ["coalesce", ["get", "fuelType"], "other"]],
                       "solar", "#F59E0B",
-                      "wind", "#006D77",
+                      "wind", "#015193",
                       "hydro", "#0284C7",
                       "geothermal", "#10B981",
                       "biomass", "#65A30D",
@@ -506,7 +528,7 @@ export function HorizonWorkspace() {
         source: "src-screening-draw",
         filter: ["==", "$type", "Polygon"],
         paint: {
-          "fill-color": "#006D77",
+          "fill-color": "#015193",
           "fill-opacity": 0.25,
         },
       });
@@ -515,7 +537,7 @@ export function HorizonWorkspace() {
         type: "line",
         source: "src-screening-draw",
         paint: {
-          "line-color": "#006D77",
+          "line-color": "#015193",
           "line-width": 2.5,
           "line-dasharray": [2, 1.5],
         },
@@ -527,7 +549,7 @@ export function HorizonWorkspace() {
         filter: ["==", "$type", "Point"],
         paint: {
           "circle-radius": 6,
-          "circle-color": "#006D77",
+          "circle-color": "#015193",
           "circle-stroke-width": 2,
           "circle-stroke-color": "#FFFFFF",
         },
@@ -549,8 +571,7 @@ export function HorizonWorkspace() {
       // Drawing Mode: Point
       if (drawModeRef.current === "point") {
         const pt: Point = { type: "Point", coordinates: lngLat };
-        const res = runSpatialScreening(pt, manifest, loadedLayers, tier);
-        setScreeningResult(res);
+        executeSpatialScreeningRef.current(pt);
         setDrawMode("none");
         setDraftVertices([]);
         return;
@@ -641,7 +662,7 @@ export function HorizonWorkspace() {
           title: String(props.projectName || props.name || "DOE RE Contract"),
           subtitle: String(props.companyName || props.projectCode || "DOE Awarded RE"),
           badge: String(props.technology || "RE Pipeline"),
-          badgeColor: "#006D77",
+          badgeColor: "#015193",
           coordinates: coords,
           sensitivity,
           tags,
@@ -666,6 +687,7 @@ export function HorizonWorkspace() {
             { label: "Coordinates", value: `${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E` },
           ],
           sourceFooter: String(props.sourceLabel || "DOE Awarded RE Registry (2026)"),
+          isSimulated: false,
         });
       } else if (feat.layer.id === "circle-tech_power_plants") {
         const sensitivity = classifyFeatureSensitivity({
@@ -740,6 +762,7 @@ export function HorizonWorkspace() {
             { label: "Coordinates", value: `${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E` },
           ],
           sourceFooter: `Dataset: ${props.sourceDataset || "Inventory"} • Sheet: ${props.sourceSheet || ""} (${props.coordinateSource || "OSM"})`,
+          isSimulated: false,
         });
       } else if (feat.layer.id === "fill-eco_wdpa_polygons" || feat.layer.id === "circle-eco_wdpa_points") {
         const iucn = String(props.iucnCat || "Not Reported");
@@ -806,6 +829,7 @@ export function HorizonWorkspace() {
           ],
           note: String(props.safeguardGuidance || ""),
           sourceFooter: "UNEP-WCMC / IUCN WDPA_WDOECM Oct 2026 (PHL Shards 0–2)",
+          isSimulated: false,
         });
       } else if (feat.layer.id === "fill-eco_kba") {
         const elevStr =
@@ -863,6 +887,7 @@ export function HorizonWorkspace() {
           ],
           note: String(props.safeguardGuidance || ""),
           sourceFooter: "Philippines Updated KBAs (315 Sites, Feb 2026 v17)",
+          isSimulated: false,
         });
       } else {
         setSelectedFeature({
@@ -871,7 +896,7 @@ export function HorizonWorkspace() {
           layerName: "Grid Substations & Interconnects (Sim)",
           featureKey: String(props.name || ""),
           title: String(props.name || "Grid Substation"),
-          subtitle: "Grid Interconnect Node",
+          subtitle: "Grid Interconnect Node (Simulated)",
           badge: "Substation",
           badgeColor: "#D97706",
           coordinates: coords,
@@ -880,12 +905,13 @@ export function HorizonWorkspace() {
               label: "Grid Interconnect",
               title: "Transmission / Island Grid Tie-In",
               explanation:
-                "Key NGCP or local utility interconnection point used to assess transmission proximity and line-routing safeguards.",
+                "Illustrative NGCP or local utility interconnection point used to demonstrate transmission proximity screening.",
               tone: "amber",
             },
           ],
           metrics: [{ label: "Voltage Level", value: String(props.voltage || "HV") }],
           details: [],
+          isSimulated: true,
         });
       }
     };
@@ -1037,6 +1063,14 @@ export function HorizonWorkspace() {
         opacity: prev[layerId]?.opacity ?? 0.4,
       },
     }));
+    const nextUi = resetScreeningOnLayerSwitch({
+      drawMode,
+      draftVertices,
+      screeningResult,
+    });
+    setDrawMode(nextUi.drawMode);
+    setDraftVertices(nextUi.draftVertices);
+    setScreeningResult(nextUi.screeningResult);
   };
 
   const handleToggleCategory = (categoryId: LayerCategoryId) => {
@@ -1057,6 +1091,14 @@ export function HorizonWorkspace() {
       }
       return next;
     });
+    const nextUi = resetScreeningOnLayerSwitch({
+      drawMode,
+      draftVertices,
+      screeningResult,
+    });
+    setDrawMode(nextUi.drawMode);
+    setDraftVertices(nextUi.draftVertices);
+    setScreeningResult(nextUi.screeningResult);
   };
 
   const handleOpacityChange = (layerId: string, opacity: number) => {
@@ -1074,20 +1116,58 @@ export function HorizonWorkspace() {
     });
   };
 
+  const executeSpatialScreening = async (geometry: Polygon | Point) => {
+    if (!manifest) return;
+    setScreeningLoading(true);
+    try {
+      const res = await fetch("/api/spatial/screen", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify({ geometry }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { result?: ScreeningResult };
+        if (data.result) {
+          setScreeningResult(data.result);
+          return;
+        }
+      }
+    } catch {
+      // Fall back to local Turf.js screening on transient network error
+    } finally {
+      setScreeningLoading(false);
+    }
+    const localRes = runSpatialScreening(geometry, manifest, loadedLayers, tier);
+    setScreeningResult(localRes);
+  };
+
+  executeSpatialScreeningRef.current = (geom: Polygon | Point) => {
+    void executeSpatialScreening(geom);
+  };
+
   const handleFinishPolygon = () => {
     if (!manifest || draftVertices.length < 3) return;
     const closedRing = [...draftVertices, draftVertices[0]];
     const poly: Polygon = { type: "Polygon", coordinates: [closedRing] };
-    const res = runSpatialScreening(poly, manifest, loadedLayers, tier);
-    setScreeningResult(res);
+    void executeSpatialScreening(poly);
     setDrawMode("none");
     setDraftVertices([]);
   };
 
   const handleClearDrawing = () => {
-    setDrawMode("none");
-    setDraftVertices([]);
-    setScreeningResult(null);
+    const { nextUi, shouldClearNotebookScreening } = resetScreeningOnClear(
+      screeningResult,
+      activeScreening
+    );
+    setDrawMode(nextUi.drawMode);
+    setDraftVertices(nextUi.draftVertices);
+    setScreeningResult(nextUi.screeningResult);
+    if (shouldClearNotebookScreening) {
+      setActiveScreening(null);
+    }
   };
 
   const handleHorizonChatQuery = (query: string) => {
@@ -1135,7 +1215,7 @@ export function HorizonWorkspace() {
   };
 
   return (
-    <div className="relative h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-[var(--bg-secondary)]">
+    <div className="relative h-[calc(100vh-3.75rem)] w-full overflow-hidden bg-[var(--bg-secondary)]">
       {/* OpenStreetMap MapLibre Canvas */}
       <div
         ref={mapContainerRef}
@@ -1145,7 +1225,7 @@ export function HorizonWorkspace() {
       {/* Cursor-Hover Feature Label Tooltip */}
       {hoverLabel && (
         <div
-          className="pointer-events-none absolute z-30 max-w-[260px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 px-2.5 py-1.5 shadow-lg backdrop-blur"
+          className="pointer-events-none absolute z-30 max-w-[260px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/96 px-2.5 py-1.5 shadow-lg backdrop-blur"
           style={{
             left: Math.min(hoverLabel.x + 14, (mapContainerRef.current?.clientWidth || 1200) - 270),
             top: Math.max(hoverLabel.y - 44, 12),
@@ -1160,12 +1240,14 @@ export function HorizonWorkspace() {
         </div>
       )}
 
-      {/* Tier 3 Unmasked Audit Banner */}
-      {tier === "tier3_regulator" && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full border border-purple-500/40 bg-purple-950/90 px-4 py-1.5 text-[11px] font-semibold text-purple-100 shadow-lg backdrop-blur">
+      {/* Tier 3 Regulator & Admin Unmasked Audit Banner */}
+      {(tier === "tier3_regulator" || tier === "admin") && (
+        <div className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-full border border-purple-500/40 bg-purple-950/90 px-4 py-1.5 text-[11px] font-semibold text-purple-100 shadow-lg backdrop-blur">
           <span className="inline-flex items-center gap-1.5">
             <ShieldAlert className="h-3.5 w-3.5 text-purple-300" />
-            Tier 3 Regulator View — Unmasked Ancestral Boundaries Active (Audit Logged)
+            {tier === "admin"
+              ? "Administrator View — Unmasked Ancestral Boundaries Active (Audit Logged)"
+              : "Tier 3 Regulator View — Unmasked Ancestral Boundaries Active (Audit Logged)"}
           </span>
         </div>
       )}
@@ -1213,14 +1295,14 @@ export function HorizonWorkspace() {
       )}
 
       {/* Floating Siting, Screening & Satellite Toggle Toolbar (top-center so upper-right belongs to Feature Info Card) */}
-      <div className="absolute left-1/2 top-3 z-20 flex -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 p-1.5 shadow-lg backdrop-blur">
+      <div className="absolute left-1/2 top-3 z-20 flex -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-1.5 shadow-lg backdrop-blur">
         <button
           type="button"
           onClick={() => setBasemapMode((m) => (m === "standard" ? "satellite" : "standard"))}
           className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
             basemapMode === "satellite"
-              ? "bg-[#006D77] text-white"
-              : "text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+              ? "bg-[#015193] text-[#FDF8F0] dark:bg-[#004FFF]"
+              : "text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
           }`}
           title="Toggle between OpenStreetMap Standard and Satellite Imagery"
         >
@@ -1246,7 +1328,7 @@ export function HorizonWorkspace() {
           }}
           className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
             drawMode === "polygon"
-              ? "bg-[#006D77] text-white"
+              ? "bg-[#015193] text-white"
               : "text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           }`}
         >
@@ -1263,7 +1345,7 @@ export function HorizonWorkspace() {
           }}
           className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
             drawMode === "point"
-              ? "bg-[#006D77] text-white"
+              ? "bg-[#015193] text-white"
               : "text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           }`}
         >
@@ -1302,7 +1384,7 @@ export function HorizonWorkspace() {
           className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-tertiary)]"
           title="Check the status of a submitted data report using your ticket number"
         >
-          <Ticket className="h-3.5 w-3.5 text-[#006D77] dark:text-[#1496A3]" />
+          <Ticket className="h-3.5 w-3.5 text-[#015193] dark:text-[#87B9CF]" />
           Track Report
         </button>
       </div>
@@ -1317,9 +1399,10 @@ export function HorizonWorkspace() {
       )}
 
       {/* Loading Indicator */}
-      {loadingData && (
+      {(loadingData || screeningLoading) && (
         <div className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs text-[var(--text-secondary)] shadow">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#006D77]" /> Loading spatial baselines…
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#015193]" />
+          {screeningLoading ? "Running server-side safeguards screen…" : "Loading spatial baselines…"}
         </div>
       )}
 
@@ -1369,7 +1452,7 @@ export function HorizonWorkspace() {
           onClose={() => setAuditModalPlantId(null)}
           onPlantUpdated={async (updated) => {
             try {
-              const r = await fetch("/api/plants");
+              const r = await fetch("/api/plants", { headers: getAuthHeaders() });
               if (r.ok) {
                 const fc = (await r.json()) as FeatureCollection<Geometry>;
                 setLoadedLayers((prev) => ({ ...prev, tech_power_plants: fc }));

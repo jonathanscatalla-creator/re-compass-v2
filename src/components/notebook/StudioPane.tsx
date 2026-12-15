@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useAppState } from "@/context/AppStateContext";
+import { sanitizeSvg } from "@/lib/gemini/svgSanitizer";
 import type {
   StudioArtifact,
   StudioCustomizationOptions,
@@ -112,16 +113,16 @@ const INFOGRAPHIC_THEME_CLASSES: Record<
   { statCard: string; statValue: string }
 > = {
   ecological_teal: {
-    statCard: "border-[#006D77]/25 bg-[#006D77]/8",
-    statValue: "text-[#006D77] dark:text-[#1496A3]",
+    statCard: "border-[#015193]/25 bg-[#E5F0F6] dark:border-[#87B9CF]/30 dark:bg-[#1E344D]",
+    statValue: "text-[#015193] dark:text-[#87B9CF]",
   },
   editorial_slate: {
-    statCard: "border-slate-500/30 bg-slate-500/8",
-    statValue: "text-slate-900 dark:text-slate-100",
+    statCard: "border-[#192B41]/25 bg-[#192B41]/6 dark:border-[#87B9CF]/25 dark:bg-[#1E344D]/70",
+    statValue: "text-[#192B41] dark:text-[#FDF8F0]",
   },
   field_amber: {
-    statCard: "border-amber-500/35 bg-amber-500/10",
-    statValue: "text-amber-800 dark:text-amber-300",
+    statCard: "border-[#A67A41]/35 bg-[#A67A41]/10",
+    statValue: "text-[#A67A41] dark:text-[#F39C4B]",
   },
 };
 
@@ -162,15 +163,22 @@ function createDefaultCustomization(
 }
 
 export function StudioPane() {
-  const { sources, selectedSourceIds, lens, language } = useAppState();
+  const {
+    sources,
+    selectedSourceIds,
+    lens,
+    language,
+    studioArtifacts: artifacts,
+    setStudioArtifacts: setArtifacts,
+    activeStudioArtifactId: activeArtifactId,
+    setActiveStudioArtifactId: setActiveArtifactId,
+  } = useAppState();
   const activeSources = useMemo(
     () => sources.filter((s) => selectedSourceIds.includes(s.id)),
     [sources, selectedSourceIds]
   );
 
   const [generatingType, setGeneratingType] = useState<StudioOutputType | null>(null);
-  const [artifacts, setArtifacts] = useState<StudioArtifact[]>([]);
-  const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -182,6 +190,10 @@ export function StudioPane() {
 
   const activeArtifact = artifacts.find((a) => a.id === activeArtifactId) || artifacts[0] || null;
   const activeToolDef = STUDIO_TOOLS.find((t) => t.type === customizingTool) || null;
+  const safeSvgCode = useMemo(
+    () => (activeArtifact?.type === "graphic" ? sanitizeSvg(activeArtifact.svgCode) : undefined),
+    [activeArtifact]
+  );
 
   const openCustomizeModal = (
     type: StudioOutputType,
@@ -262,8 +274,9 @@ export function StudioPane() {
   };
 
   const handleDownloadSvg = (art: StudioArtifact) => {
-    if (!art.svgCode) return;
-    const blob = new Blob([art.svgCode], { type: "image/svg+xml;charset=utf-8;" });
+    const cleanSvg = sanitizeSvg(art.svgCode);
+    if (!cleanSvg) return;
+    const blob = new Blob([cleanSvg], { type: "image/svg+xml;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -280,15 +293,15 @@ export function StudioPane() {
       : "grid-cols-2";
 
   return (
-    <aside className="flex h-full flex-col bg-[var(--bg-primary)]">
+    <aside className="flex h-full flex-col bg-[var(--bg-surface)]">
       {/* Studio Header */}
       <div className="border-b border-[var(--border-subtle)] px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4 text-[#006D77] dark:text-[#1496A3]" />
+            <Wand2 className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
             <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">Studio</h2>
           </div>
-          <span className="text-[11px] text-[var(--text-secondary)]">
+          <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
             {activeSources.length} source{activeSources.length === 1 ? "" : "s"}
           </span>
         </div>
@@ -308,16 +321,16 @@ export function StudioPane() {
                 type="button"
                 disabled={activeSources.length === 0 || generatingType !== null}
                 onClick={() => openCustomizeModal(tool.type)}
-                className="group flex flex-col items-start rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 text-left transition hover:border-[#006D77] hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-45"
+                className="group flex flex-col items-start rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-2.5 text-left transition hover:border-[#015193] hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-45 dark:hover:border-[#87B9CF]"
               >
                 <div className="flex w-full items-center justify-between">
-                  <Icon className="h-4 w-4 text-[#006D77] dark:text-[#1496A3]" />
+                  <Icon className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
                   {busy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#006D77]" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#015193]" />
                   ) : (
                     <span
                       title={`Customize ${tool.label}`}
-                      className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[9px] font-semibold text-[var(--text-secondary)] transition group-hover:bg-[#006D77]/10 group-hover:text-[#006D77] dark:group-hover:text-[#1496A3]"
+                      className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[9px] font-semibold text-[var(--text-secondary)] transition group-hover:bg-[#015193]/10 group-hover:text-[#015193] dark:group-hover:text-[#87B9CF]"
                     >
                       <SlidersHorizontal className="h-2.5 w-2.5" />
                       Customize
@@ -345,8 +358,8 @@ export function StudioPane() {
       {/* Generated Studio Outputs */}
       <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
         {generatingType && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#006D77]/30 bg-[#006D77]/8 px-3.5 py-3 text-xs text-[var(--text-primary)]">
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#006D77]" />
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#015193]/30 bg-[#015193]/8 px-3.5 py-3 text-xs text-[var(--text-primary)]">
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#015193]" />
             <span>
               Generating customized <strong className="capitalize">{generatingType}</strong> from{" "}
               {activeSources.length} checked source{activeSources.length === 1 ? "" : "s"}…
@@ -372,7 +385,7 @@ export function StudioPane() {
                     onClick={() => setActiveArtifactId(a.id)}
                     className={`rounded-lg px-2 py-1 text-[11px] font-semibold capitalize transition ${
                       activeArtifact?.id === a.id
-                        ? "bg-[#006D77] text-white"
+                        ? "bg-[#015193] text-white"
                         : "bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -387,7 +400,7 @@ export function StudioPane() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-block rounded bg-[#006D77]/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#006D77] dark:text-[#1496A3]">
+                      <span className="inline-block rounded bg-[#015193]/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#015193] dark:text-[#87B9CF]">
                         {activeArtifact.type} • {activeArtifact.sourceCount} sources
                       </span>
                       {activeArtifact.customizationSummary && (
@@ -408,7 +421,7 @@ export function StudioPane() {
                         openCustomizeModal(activeArtifact.type, activeArtifact.customization)
                       }
                       title="Customize & Regenerate"
-                      className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[#006D77]"
+                      className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[#015193]"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
                     </button>
@@ -436,7 +449,7 @@ export function StudioPane() {
                         <Download className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    {activeArtifact.type === "graphic" && (
+                    {activeArtifact.type === "graphic" && safeSvgCode && (
                       <button
                         type="button"
                         onClick={() => handleDownloadSvg(activeArtifact)}
@@ -449,7 +462,11 @@ export function StudioPane() {
                     <button
                       type="button"
                       onClick={() => {
-                        setArtifacts((prev) => prev.filter((x) => x.id !== activeArtifact.id));
+                        const remaining = artifacts.filter((x) => x.id !== activeArtifact.id);
+                        setArtifacts(remaining);
+                        if (activeArtifactId === activeArtifact.id) {
+                          setActiveArtifactId(remaining[0]?.id ?? null);
+                        }
                       }}
                       title="Delete output"
                       className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:text-red-600"
@@ -470,7 +487,7 @@ export function StudioPane() {
                   <div className="space-y-3">
                     {activeArtifact.summarySections.map((sec, idx) => (
                       <div key={idx} className="space-y-1">
-                        <h4 className="font-display text-xs font-bold uppercase tracking-wide text-[#006D77] dark:text-[#1496A3]">
+                        <h4 className="font-display text-xs font-bold uppercase tracking-wide text-[#015193] dark:text-[#87B9CF]">
                           {sec.heading}
                         </h4>
                         <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -520,7 +537,7 @@ export function StudioPane() {
                                   p.status === "caution"
                                     ? "bg-amber-500/20 text-amber-800 dark:text-amber-300"
                                     : p.status === "action"
-                                    ? "bg-[#006D77]/15 text-[#006D77] dark:text-[#1496A3]"
+                                    ? "bg-[#015193]/15 text-[#015193] dark:text-[#87B9CF]"
                                     : "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
                                 }`}
                               >
@@ -571,11 +588,11 @@ export function StudioPane() {
                   )}
 
                 {/* 4. GRAPHIC (SVG) */}
-                {activeArtifact.type === "graphic" && activeArtifact.svgCode && (
+                {activeArtifact.type === "graphic" && safeSvgCode && (
                   <div className="space-y-2">
                     <div
                       className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white p-2"
-                      dangerouslySetInnerHTML={{ __html: activeArtifact.svgCode }}
+                      dangerouslySetInnerHTML={{ __html: safeSvgCode }}
                     />
                     {activeArtifact.graphicCaption && (
                       <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
@@ -584,6 +601,11 @@ export function StudioPane() {
                     )}
                   </div>
                 )}
+
+                <p className="border-t border-[var(--border-subtle)]/70 pt-2 text-[10px] leading-snug text-[var(--text-secondary)]">
+                  Indicative upstream regulatory synthesis only — not an official DENR ECC, PAMB
+                  clearance, or NCIP Living Consent (FPIC) determination.
+                </p>
               </div>
             )}
           </>
@@ -602,7 +624,7 @@ export function StudioPane() {
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#006D77]/12 text-[#006D77] dark:bg-[#1496A3]/20 dark:text-[#1496A3]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#015193]/12 text-[#015193] dark:bg-[#87B9CF]/20 dark:text-[#87B9CF]">
                   <activeToolDef.icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -652,7 +674,7 @@ export function StudioPane() {
                         language: e.target.value as SupportedLanguage,
                       }))
                     }
-                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                   >
                     {LANGUAGE_CHOICES.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -674,7 +696,7 @@ export function StudioPane() {
                         onClick={() => setDraftConfig((prev) => ({ ...prev, detailLevel: lvl }))}
                         className={`rounded-md py-1.5 text-[11px] font-semibold capitalize transition ${
                           (draftConfig.detailLevel || "standard") === lvl
-                            ? "bg-[#006D77] text-white"
+                            ? "bg-[#015193] text-white"
                             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
@@ -704,8 +726,8 @@ export function StudioPane() {
                             }
                             className={`rounded-xl border px-3 py-2 text-left transition ${
                               selected
-                                ? "border-[#006D77] bg-[#006D77]/10"
-                                : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] hover:border-[#006D77]/50"
+                                ? "border-[#015193] bg-[#015193]/10"
+                                : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] hover:border-[#015193]/50"
                             }`}
                           >
                             <div className="font-semibold text-[var(--text-primary)]">{fmt.label}</div>
@@ -732,7 +754,7 @@ export function StudioPane() {
                           structureStyle: e.target.value as StudioCustomizationOptions["structureStyle"],
                         }))
                       }
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     >
                       <option value="sections_bullets">Themed Sections &amp; Cited Bullets</option>
                       <option value="narrative_brief">Analytical Narrative Paragraphs</option>
@@ -763,7 +785,7 @@ export function StudioPane() {
                               e.target.value as StudioCustomizationOptions["infographicLayout"],
                           }))
                         }
-                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                       >
                         <option value="bento_cards">Bento Metric Grid (2-col)</option>
                         <option value="landscape_overview">Wide Dashboard Overview</option>
@@ -788,7 +810,7 @@ export function StudioPane() {
                               e.target.value as StudioCustomizationOptions["infographicTheme"],
                           }))
                         }
-                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                       >
                         <option value="ecological_teal">Ecological Teal (RE Compass)</option>
                         <option value="editorial_slate">Editorial Slate</option>
@@ -814,7 +836,7 @@ export function StudioPane() {
                             e.target.value as StudioCustomizationOptions["infographicFocus"],
                         }))
                       }
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     >
                       <option value="thresholds_metrics">Key Thresholds, Distances &amp; Rules</option>
                       <option value="safeguards_comparison">NO-GO vs. Conditional Safeguards</option>
@@ -843,7 +865,7 @@ export function StudioPane() {
                           tablePreset: e.target.value as StudioCustomizationOptions["tablePreset"],
                         }))
                       }
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     >
                       <option value="compliance_matrix">Statutory Compliance Matrix</option>
                       <option value="permit_checklist">Permit &amp; Agency Sequence Checklist</option>
@@ -870,7 +892,7 @@ export function StudioPane() {
                         setDraftConfig((prev) => ({ ...prev, customColumns: e.target.value }))
                       }
                       placeholder="e.g. Statute, Trigger, Issuing Agency, Required Consent, Lead Time"
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     />
                   </div>
 
@@ -884,7 +906,7 @@ export function StudioPane() {
                           includeCitationColumn: e.target.checked,
                         }))
                       }
-                      className="accent-[#006D77]"
+                      className="accent-[#015193]"
                     />
                     <span className="font-medium text-[var(--text-primary)]">
                       Include dedicated source citation column
@@ -912,7 +934,7 @@ export function StudioPane() {
                           diagramType: e.target.value as StudioCustomizationOptions["diagramType"],
                         }))
                       }
-                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                      className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                     >
                       <option value="permitting_flowchart">Permitting &amp; Living Consent Flowchart</option>
                       <option value="governance_map">Agency &amp; Institutional Governance Map</option>
@@ -939,7 +961,7 @@ export function StudioPane() {
                               e.target.value as StudioCustomizationOptions["diagramComplexity"],
                           }))
                         }
-                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                       >
                         <option value="overview">Clean Overview (4–6 nodes)</option>
                         <option value="detailed">Detailed Workflow (7–10 nodes)</option>
@@ -963,7 +985,7 @@ export function StudioPane() {
                               e.target.value as StudioCustomizationOptions["diagramPalette"],
                           }))
                         }
-                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                        className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                       >
                         <option value="ecological_teal">Ecological Teal</option>
                         <option value="slate_monochrome">Slate Monochrome</option>
@@ -991,7 +1013,7 @@ export function StudioPane() {
                     setDraftConfig((prev) => ({ ...prev, focusTopic: e.target.value }))
                   }
                   placeholder={activeToolDef.promptPlaceholder}
-                  className="mt-1.5 w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+                  className="mt-1.5 w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193]"
                 />
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {activeToolDef.suggestions.map((chip) => (
@@ -999,7 +1021,7 @@ export function StudioPane() {
                       key={chip}
                       type="button"
                       onClick={() => setDraftConfig((prev) => ({ ...prev, focusTopic: chip }))}
-                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-1 text-left text-[10px] text-[var(--text-secondary)] transition hover:border-[#006D77] hover:text-[#006D77] dark:hover:text-[#1496A3]"
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-1 text-left text-[10px] text-[var(--text-secondary)] transition hover:border-[#015193] hover:text-[#015193] dark:hover:text-[#87B9CF]"
                     >
                       + {chip}
                     </button>
@@ -1020,7 +1042,7 @@ export function StudioPane() {
               <button
                 type="submit"
                 form="studio-customize-form"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#006D77] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#00565E]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#015193] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#013F75]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Generate {activeToolDef.label}

@@ -15,8 +15,8 @@ const MODEL_ALIASES: Record<string, string> = {
   "gemini-4-flash": "gemini-4-hydrogen",
   "gemini hydrogen": "gemini-4-hydrogen",
   "gemini 4 hydrogen": "gemini-4-hydrogen",
-  "gemini lite": "gemini-3.1-flash-lite",
-  "flash lite": "gemini-3.1-flash-lite",
+  "gemini lite": "gemini-3.5-flash-lite",
+  "flash lite": "gemini-3.5-flash-lite",
   "gemini pro": "gemini-4-neon",
   "gemini 4": "gemini-4-neon",
   "gemini neon": "gemini-4-neon",
@@ -63,7 +63,7 @@ export function createGeminiClient(apiKey: string): GoogleGenAI {
   });
 }
 
-export async function withGeminiRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+export async function withGeminiRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -72,15 +72,22 @@ export async function withGeminiRetry<T>(fn: () => Promise<T>, maxAttempts = 2):
       lastErr = err;
       const raw = err instanceof Error ? err.message : String(err);
       const isTransient =
+        raw.includes("429") ||
+        raw.includes("RESOURCE_EXHAUSTED") ||
         raw.includes("503") ||
+        raw.includes("502") ||
+        raw.includes("504") ||
         raw.includes("500") ||
         raw.includes("UNAVAILABLE") ||
+        raw.includes("DEADLINE_EXCEEDED") ||
+        raw.includes("ETIMEDOUT") ||
         raw.includes("ECONNRESET") ||
         raw.includes("fetch failed");
       if (!isTransient || attempt === maxAttempts) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+      const jitterMs = Math.floor(Math.random() * 200);
+      await new Promise((resolve) => setTimeout(resolve, 500 * attempt + jitterMs));
     }
   }
   throw lastErr;
@@ -94,8 +101,12 @@ export async function callWithModelFallback<T>(
     return await withGeminiRetry(() => fn(primaryModel));
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
-    const isModelNotFound = raw.includes("NOT_FOUND") || raw.includes("404");
-    if (isModelNotFound && primaryModel !== DEFAULT_GEMINI_MODEL) {
+    const shouldFallback =
+      raw.includes("NOT_FOUND") ||
+      raw.includes("404") ||
+      raw.includes("503") ||
+      raw.includes("UNAVAILABLE");
+    if (shouldFallback && primaryModel !== DEFAULT_GEMINI_MODEL) {
       return await withGeminiRetry(() => fn(DEFAULT_GEMINI_MODEL));
     }
     throw err;

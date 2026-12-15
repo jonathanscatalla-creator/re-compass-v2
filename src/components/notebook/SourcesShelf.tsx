@@ -137,20 +137,20 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
   };
 
   return (
-    <aside className="flex h-full flex-col bg-[var(--bg-primary)]">
+    <aside className="flex h-full flex-col bg-[var(--bg-surface)]">
       {/* Header */}
       <div className="border-b border-[var(--border-subtle)] px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BookMarked className="h-4 w-4 text-[#006D77] dark:text-[#1496A3]" />
+            <BookMarked className="h-4 w-4 text-[#015193] dark:text-[#87B9CF]" />
             <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">Sources</h2>
           </div>
-          <span className="rounded-full bg-[#006D77]/12 px-2 py-0.5 text-[11px] font-semibold text-[#006D77] dark:bg-[#1496A3]/20 dark:text-[#1496A3]">
+          <span className="font-mono text-[11px] font-semibold tabular-nums text-[#015193] dark:text-[#87B9CF]">
             {selectedSourceIds.length} active
           </span>
         </div>
 
-        {/* Upload + Add URL buttons (Gemini Notebook style) */}
+        {/* Upload + Add URL buttons */}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <input
             ref={fileInputRef}
@@ -163,24 +163,24 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#006D77] disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#015193] disabled:opacity-50 dark:hover:border-[#87B9CF]"
           >
-            {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5 text-[#006D77]" />}
+            {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5 text-[#015193] dark:text-[#87B9CF]" />}
             Upload PDF/TXT
           </button>
 
           <button
             type="button"
             onClick={() => setShowUrlModal((v) => !v)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#006D77]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#015193] dark:hover:border-[#87B9CF]"
           >
-            <Link2 className="h-3.5 w-3.5 text-[#006D77]" />
+            <Link2 className="h-3.5 w-3.5 text-[#015193] dark:text-[#87B9CF]" />
             Add URL
           </button>
         </div>
 
         {showUrlModal && (
-          <form onSubmit={handleFetchUrl} className="mt-2.5 space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+          <form onSubmit={handleFetchUrl} className="mt-2.5 space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-2.5">
             <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-primary)]">
               <span>Ingest Regulatory URL</span>
               <button type="button" onClick={() => setShowUrlModal(false)}>
@@ -192,7 +192,7 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
               placeholder="Optional title (e.g. DENR DAO 2024-05)"
               value={urlTitle}
               onChange={(e) => setUrlTitle(e.target.value)}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-xs outline-none focus:border-[#006D77]"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs outline-none focus:border-[#015193] dark:focus:border-[#87B9CF]"
             />
             <input
               type="url"
@@ -200,12 +200,12 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
               placeholder="https://..."
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-xs outline-none focus:border-[#006D77]"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs outline-none focus:border-[#015193] dark:focus:border-[#87B9CF]"
             />
             <button
               type="submit"
               disabled={fetchingUrl}
-              className="w-full rounded-lg bg-[#006D77] py-1.5 text-xs font-semibold text-white hover:bg-[#00565E] disabled:opacity-50"
+              className="w-full rounded-lg bg-[#015193] py-1.5 text-xs font-semibold text-[#FDF8F0] hover:bg-[#013F75] disabled:opacity-50 dark:bg-[#004FFF]"
             >
               {fetchingUrl ? "Fetching & Extracting…" : "Add to Sources"}
             </button>
@@ -227,14 +227,14 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Search ${sources.length} PH laws, orders & dossiers…`}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193] dark:focus:border-[#87B9CF]"
             />
           </div>
           <select
             aria-label="Filter sources by category"
             value={activeCategory}
             onChange={(e) => setActiveCategory(e.target.value)}
-            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[#006D77]"
+            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[#015193] dark:focus:border-[#87B9CF]"
           >
             <option value="all">All Categories ({sources.length})</option>
             {SOURCE_CATEGORIES.map((cat) => (
@@ -248,7 +248,7 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
         </div>
 
         <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-          <span>Showing {filteredSources.length} sources</span>
+          <span className="tabular-nums">Showing {filteredSources.length} sources</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -257,7 +257,7 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
                   Array.from(new Set([...selectedSourceIds, ...filteredSources.map((s) => s.id)]))
                 )
               }
-              className="font-medium text-[#006D77] hover:underline"
+              className="font-semibold text-[#015193] hover:underline dark:text-[#87B9CF]"
             >
               Select all
             </button>
@@ -265,7 +265,7 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
               <button
                 type="button"
                 onClick={() => selectSourceOnly([])}
-                className="font-medium text-[var(--text-secondary)] hover:text-red-600"
+                className="font-semibold text-[var(--text-secondary)] hover:text-red-600"
               >
                 Clear
               </button>
@@ -288,10 +288,10 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
               }}
               className={`group rounded-xl border p-2.5 transition ${
                 highlighted
-                  ? "border-[#006D77] bg-[#006D77]/12 ring-1 ring-[#006D77]"
+                  ? "border-[#015193] bg-[#E5F0F6] ring-1 ring-[#015193] dark:border-[#87B9CF] dark:bg-[#1E344D] dark:ring-[#87B9CF]"
                   : checked
-                  ? "border-[#006D77]/50 bg-[var(--bg-primary)]"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)]/60 hover:border-[#006D77]/40"
+                  ? "border-[#015193]/55 bg-[var(--bg-secondary)] dark:border-[#87B9CF]/55"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#015193]/40"
               }`}
             >
               <div className="flex items-start gap-2.5">
@@ -299,11 +299,11 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleSourceSelection(src.id)}
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#006D77]"
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#015193]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-tertiary)] px-1.5 py-0.5 text-[10px] font-semibold text-[#006D77] dark:text-[#1496A3]">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wide text-[#015193] dark:text-[#87B9CF]">
                       {checked && <CheckSquare className="h-2.5 w-2.5" />}
                       {src.shortCode}
                     </span>
@@ -314,7 +314,7 @@ export function SourcesShelf({ highlightedSourceId }: SourcesShelfProps) {
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Open official source URL"
-                          className="text-[var(--text-secondary)] hover:text-[#006D77]"
+                          className="text-[var(--text-secondary)] hover:text-[#015193] dark:hover:text-[#87B9CF]"
                         >
                           <ExternalLink className="h-3 w-3" />
                         </a>
