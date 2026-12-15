@@ -27,6 +27,14 @@ import { runSpatialScreening } from "@/lib/spatial/screening";
 import { classifyFeatureSensitivity } from "@/lib/spatial/sensitivityClassifier";
 import { runHorizonPlantQuery, type HorizonQueryResult } from "@/lib/spatial/horizonQuery";
 import {
+  computeOrderedMapLayerIds,
+  deduplicateMapHits,
+  HOVER_LAYER_IDS,
+  INSPECTABLE_LAYER_IDS,
+  SCREENING_OVERLAY_LAYER_IDS,
+  sortMapHitsByPriority,
+} from "@/lib/spatial/mapHitSelection";
+import {
   resetScreeningOnClear,
   resetScreeningOnLayerSwitch,
 } from "@/lib/spatial/workspaceState";
@@ -41,6 +49,7 @@ import {
   type IslandGroup,
 } from "@/lib/spatial/geoFilter";
 import type {
+  AccessTier,
   LayerCategoryId,
   LayerManifest,
   LayerRuntimeState,
@@ -101,6 +110,332 @@ function buildOsmStyle(isDark: boolean, initialBasemap: BasemapMode): maplibregl
   };
 }
 
+function buildSelectedFeatureFromHit(
+  feat: maplibregl.MapGeoJSONFeature,
+  fallbackLngLat: [number, number],
+  loadedLayers: LoadedGeoJsonMap,
+  tier: AccessTier
+): SelectedMapFeature {
+  const props = feat.properties || {};
+  const coords: [number, number] =
+    feat.geometry.type === "Point"
+      ? [feat.geometry.coordinates[0], feat.geometry.coordinates[1]]
+      : fallbackLngLat;
+
+  if (feat.layer.id === "circle-tech_doe_awarded_re") {
+    const sensitivity = classifyFeatureSensitivity({
+      coordinates: coords,
+      name: String(props.projectName || props.name || ""),
+      rawStatus: String(props.stage || "Development"),
+      fuelType: String(props.technology || ""),
+      loadedLayers,
+      tier,
+    });
+    const stageStr = String(props.stage || "Development");
+    const basisStr = String(props.coordinateBasis || "OSM Centroid");
+    const tags: FeatureInfoTag[] = [
+      {
+        label: stageStr,
+        title: `DOE Service Contract Stage: ${stageStr}`,
+        explanation: /commercial/i.test(stageStr)
+          ? "Project has achieved Commercial Operation under its DOE Renewable Energy Service Contract (RESC) and is actively generating power."
+          : /pre-development/i.test(stageStr)
+          ? "Early-stage DOE RESC undergoing resource assessment, feasibility, permitting (ECC/LGU/PAMB/FPIC), and upstream site screening prior to financial close."
+          : "Active Development stage under a DOE RESC — project is advancing engineering, grid interconnection, and statutory clearances toward construction.",
+        tone: /commercial/i.test(stageStr) ? "emerald" : /pre-development/i.test(stageStr) ? "amber" : "teal",
+      },
+      {
+        label: "RA 9513 (RE Act)",
+        title: "Renewable Energy Act of 2008 (RA 9513)",
+        explanation:
+          "Awarded under the DOE Renewable Energy Service Contract framework with fiscal and market incentives (RPS, GEAP, Net Metering, tax holidays), subject to full environmental and social safeguards.",
+        tone: "teal",
+      },
+      {
+        label: basisStr.includes("Municipality")
+          ? "Indicative Location"
+          : basisStr.replace(" (OSM)", ""),
+        title: basisStr.includes("Municipality")
+          ? "Indicative Location"
+          : `Coordinate Resolution: ${basisStr}`,
+        explanation: basisStr.includes("Barangay")
+          ? "Mapped to the OpenStreetMap geographic centroid of the host barangay referenced in the DOE registry."
+          : basisStr.includes("Municipality")
+          ? /pre-development/i.test(stageStr)
+            ? "This project is in pre-development and DOE's registry does not specify a more precise location yet. The marker is placed at the host municipality/city level as an indicative reference only."
+            : "DOE's registry does not specify a more precise site location beyond the host municipality/city. The marker is placed at the municipality/city level as an indicative reference only."
+          : "Offshore or multi-LGU contract with no single municipality listed; mapped to the host province centroid.",
+        tone: basisStr.includes("Municipality") ? "amber" : "slate",
+      },
+    ];
+    return {
+      kind: "doe_re",
+      layerId: "tech_doe_awarded_re",
+      layerName: "DOE Awarded RE Service Contracts (2026)",
+      featureKey: String(props.projectCode || props.id || props.projectName || ""),
+      title: String(props.projectName || props.name || "DOE RE Contract"),
+      subtitle: String(props.companyName || props.projectCode || "DOE Awarded RE"),
+      badge: String(props.technology || "RE Pipeline"),
+      badgeColor: "#015193",
+      coordinates: coords,
+      sensitivity,
+      tags,
+      metrics: [
+        { label: "Potential Capacity", value: `${props.potentialMw ?? 0} MW` },
+        { label: "Installed Capacity", value: `${props.installedMw ?? 0} MW` },
+      ],
+      details: [
+        { label: "Company / Developer", value: String(props.companyName || "—") },
+        { label: "Contract Stage", value: stageStr },
+        { label: "Island Group", value: String(props.islandGroup || "—") },
+        { label: "Region", value: String(props.region || "—") },
+        { label: "Province", value: String(props.province || "—") },
+        { label: "Municipality / City", value: String(props.municipality || "—") },
+        { label: "Barangay", value: props.barangay ? `Brgy. ${props.barangay}` : "" },
+        {
+          label: "Coordinate Basis",
+          value: basisStr.includes("Municipality")
+            ? "Indicative Location (Municipality/City)"
+            : basisStr,
+        },
+        { label: "Coordinates", value: `${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E` },
+      ],
+      sourceFooter: String(props.sourceLabel || "DOE Awarded RE Registry (2026)"),
+      isSimulated: false,
+    };
+  }
+
+  if (feat.layer.id === "circle-tech_power_plants") {
+    const sensitivity = classifyFeatureSensitivity({
+      coordinates: coords,
+      name: String(props.facilityName || props.name || ""),
+      rawStatus: String(props.status || "Operational"),
+      fuelType: String(props.fuelType || props.technology || ""),
+      cod: String(props.cod || ""),
+      loadedLayers,
+      tier,
+    });
+    const isOffGrid = /off-grid|spug/i.test(`${props.grid || ""} ${props.sourceSheet || ""}`);
+    const isRe = /solar|wind|hydro|geothermal|biomass/i.test(String(props.fuelType || ""));
+    const tags: FeatureInfoTag[] = [
+      {
+        label: isOffGrid ? "Off-Grid / SPUG" : "Main Grid",
+        title: isOffGrid ? "Off-Grid / Missionary Electrification (SPUG)" : "Main Grid-Connected Facility",
+        explanation: isOffGrid
+          ? "Operates in an isolated island or missionary area under NPC-SPUG, New Power Provider (NPP), or RA 11646 Microgrid frameworks subsidized by the Universal Charge for Missionary Electrification (UC-ME)."
+          : "Synchronized to the Luzon, Visayas, or Mindanao transmission/distribution grid under EPIRA (RA 9136), ERC Certificate of Compliance, and WESM/PSA dispatch rules.",
+        tone: isOffGrid ? "amber" : "teal",
+      },
+      {
+        label: isRe ? "Renewable Energy" : "Conventional Thermal",
+        title: isRe ? "Renewable Energy Asset (RA 9513)" : "Conventional / Fossil Thermal Asset",
+        explanation: isRe
+          ? "Clean energy generation facility eligible for RA 9513 priority dispatch and Renewable Portfolio Standards (RPS) compliance."
+          : "Fossil-based power station (coal, natural gas, or oil/diesel). Under E-NIPAS (RA 11038), new non-renewable plants are prohibited inside Natural Parks and Strict Nature Reserves.",
+        tone: isRe ? "emerald" : "slate",
+      },
+      {
+        label: String(props.status || "Operational"),
+        title: `Facility Status: ${props.status || "Operational"}`,
+        explanation:
+          "Reflects the facility's current operational or regulatory status in the RE Compass Master Inventory / DOE List of Existing Power Plants (LoEPP).",
+        tone: "indigo",
+      },
+    ];
+    return {
+      kind: "power_plant",
+      layerId: "tech_power_plants",
+      layerName: "Power Plants & DOE RE Service Contracts",
+      featureKey: String(props.id || props.plantCode || props.facilityName || ""),
+      plantId: props.id ? String(props.id) : undefined,
+      currentVersion: props.currentVersion ? Number(props.currentVersion) : 1,
+      title: String(props.facilityName || props.name || "Power Plant"),
+      subtitle: String(props.parentDeveloper || props.operatingSpv || props.plantCode || "Power Plant"),
+      badge: String(props.fuelType || "Power Plant"),
+      badgeColor: "#0F766E",
+      coordinates: coords,
+      sensitivity,
+      tags,
+      metrics: [
+        { label: "Installed Capacity", value: `${props.installedMw ?? "—"} MW` },
+        { label: "Dependable Capacity", value: `${props.dependableMw ?? "—"} MW` },
+      ],
+      details: [
+        { label: "Operating SPV / Division", value: String(props.operatingSpv || "") },
+        { label: "Parent Developer", value: String(props.parentDeveloper || "") },
+        { label: "Status", value: String(props.status || "—") },
+        { label: "Grid", value: String(props.grid || "—") },
+        { label: "Region", value: String(props.region || "—") },
+        { label: "Province", value: String(props.province || "—") },
+        { label: "Municipality / City", value: String(props.municipality || "—") },
+        { label: "Barangay", value: props.barangay ? `Brgy. ${props.barangay}` : "" },
+        { label: "Technology Sub-Type", value: String(props.technology || "—") },
+        { label: "Engine / Unit Model", value: String(props.engineModel || "") },
+        { label: "Operating Hours / Day", value: String(props.operatingHours || "") },
+        { label: "Actual / Target COD", value: String(props.cod || "") },
+        { label: "Permitting Framework", value: String(props.permitting || "") },
+        { label: "Contract / Off-Taker", value: String(props.marketType || "") },
+        { label: "Coordinates", value: `${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E` },
+      ],
+      sourceFooter: `Dataset: ${props.sourceDataset || "Inventory"} • Sheet: ${props.sourceSheet || ""} (${props.coordinateSource || "OSM"})`,
+      isSimulated: false,
+    };
+  }
+
+  if (feat.layer.id === "fill-eco_wdpa_polygons" || feat.layer.id === "circle-eco_wdpa_points") {
+    const iucn = String(props.iucnCat || "Not Reported");
+    const tags: FeatureInfoTag[] = [
+      {
+        label: "E-NIPAS (RA 11038)",
+        title: "Legislated Protected Area (E-NIPAS)",
+        explanation:
+          "Under RA 11038 (E-NIPAS Act) and DAO 2019-05, Strict Protection Zones (SPZs) are categorical NO-GO areas. Renewable energy inside Multiple-Use Zones (MUZs) requires LGU endorsement, PAMB clearance, DENR SAPA, and an ECC.",
+        tone: "red",
+      },
+      {
+        label: `IUCN: ${iucn}`,
+        title: `IUCN Management Category (${iucn})`,
+        explanation:
+          "International Union for Conservation of Nature classification indicating conservation strictness—from Ia/Ib (Strict Nature Reserve / Wilderness) and II (National Park) to V/VI (Protected Landscape/Seascape & Sustainable Use).",
+        tone: "amber",
+      },
+      {
+        label: String(props.marineType || "Terrestrial"),
+        title: `Ecological Realm: ${props.marineType || "Terrestrial"}`,
+        explanation:
+          "Indicates whether this protected site covers terrestrial, coastal, or marine habitats—determining DENR-BMB, BFAR, and PAMB coordination requirements.",
+        tone: "teal",
+      },
+    ];
+    if (props.customaryTerritory || props.maskedByCommunityShield) {
+      tags.push({
+        label: "Community Shield / ICCA",
+        title: "Indigenous / Community-Conserved Area",
+        explanation:
+          "Governed by Indigenous Peoples or local communities. Exact boundaries are masked to a 1 km grid on Tier 1/2 Public & LGU views; NCIP Living Consent (FPIC) under RA 8371 is strictly required.",
+        tone: "indigo",
+      });
+    }
+    return {
+      kind: "wdpa",
+      layerId: feat.layer.id === "fill-eco_wdpa_polygons" ? "eco_wdpa_polygons" : "eco_wdpa_points",
+      layerName:
+        feat.layer.id === "fill-eco_wdpa_polygons"
+          ? "WDPA Protected Areas — Polygons (PHL)"
+          : "WDPA Protected Areas — Points (PHL)",
+      featureKey: String(props.wdpaid || props.name || ""),
+      title: String(props.name || "Protected Area"),
+      subtitle: String(props.designation || "WDPA Protected Area"),
+      badge: `WDPA • ${props.marineType || "Protected"}`,
+      badgeColor: "#B91C1C",
+      coordinates: coords,
+      tags,
+      metrics: [
+        { label: "IUCN Category", value: iucn },
+        { label: "Reported Area", value: `${props.areaKm2 ?? "—"} km²` },
+      ],
+      details: [
+        { label: "WDPA / Site ID", value: props.wdpaid ? String(props.wdpaid) : "" },
+        { label: "Site Type", value: String(props.siteType || "") },
+        { label: "Realm", value: String(props.marineType || "—") },
+        { label: "Island Group", value: String(props.islandGroup || "—") },
+        { label: "Region", value: String(props.region || "—") },
+        { label: "Province", value: String(props.province || "—") },
+        { label: "Status", value: `${props.status || "—"}${props.statusYear ? ` (${props.statusYear})` : ""}` },
+        { label: "Governance Type", value: String(props.govType || "") },
+        { label: "Management Authority", value: String(props.mangAuth || "") },
+      ],
+      note: String(props.safeguardGuidance || ""),
+      sourceFooter: "UNEP-WCMC / IUCN WDPA_WDOECM Oct 2026 (PHL Shards 0–2)",
+      isSimulated: false,
+    };
+  }
+
+  if (feat.layer.id === "fill-eco_kba") {
+    const elevStr =
+      Number(props.maxElev || 0) > 0 ? `${props.minElev ?? 0} m – ${props.maxElev} m` : "";
+    const depthStr =
+      Number(props.maxDepth || 0) !== 0 ? `${props.minDepth ?? 0} m – ${props.maxDepth} m` : "";
+    const tags: FeatureInfoTag[] = [
+      {
+        label: "PEISS ECA",
+        title: "Environmentally Critical Area (PEISS)",
+        explanation:
+          "Key Biodiversity Areas are science-based conservation designations classified as ECAs under PD 1586 / DAO 2003-30 / EMB MC 2014-005. They are not automatic statutory bans, but prohibit a CNC and trigger mandatory EIA, EMP, public participation, and an ECC.",
+        tone: "amber",
+      },
+      {
+        label: "Critical Habitat",
+        title: "Multilateral Lender Critical Habitat Standard",
+        explanation:
+          "International lenders (IFC, ADB, World Bank) classify KBAs as Critical Habitat, requiring net biodiversity gain / no-net-loss mitigation hierarchies beyond baseline national permitting.",
+        tone: "teal",
+      },
+      {
+        label: String(props.kbaStatus || "KBA Site"),
+        title: `KBA Recognition Status: ${props.kbaStatus || "KBA"}`,
+        explanation:
+          "Indicates whether this site is a confirmed or proposed Key Biodiversity Area in the February 2026 national update (315 Philippine KBAs).",
+        tone: "slate",
+      },
+    ];
+    return {
+      kind: "wdpa",
+      layerId: "eco_kba",
+      layerName: "Key Biodiversity Areas — 315 Updated KBAs (Feb 2026)",
+      featureKey: String(props.kbaId || props.name || ""),
+      title: String(props.name || "Key Biodiversity Area"),
+      subtitle: String(props.kbaType || "Key Biodiversity Area"),
+      badge: String(props.kbaClass || "KBA"),
+      badgeColor: "#D97706",
+      coordinates: coords,
+      tags,
+      metrics: [
+        { label: "Area", value: `${props.areaSqkm ?? "—"} km²` },
+        { label: "KBA ID", value: props.kbaId ? `#${props.kbaId}` : "—" },
+      ],
+      details: [
+        { label: "KBA Category", value: String(props.kbaCategory || "—") },
+        { label: "Global Category", value: String(props.globalCategory || "") },
+        { label: "Site Status", value: String(props.kbaStatus || "—") },
+        { label: "Island Group", value: String(props.islandGroup || "—") },
+        { label: "Region(s)", value: String(props.regionsList || props.region || "—") },
+        { label: "Province(s)", value: String(props.provincesList || props.province || "—") },
+        { label: "Municipality / City", value: String(props.municipalitiesList || "") },
+        { label: "Elevation Range", value: elevStr },
+        { label: "Depth Range", value: depthStr },
+      ],
+      note: String(props.safeguardGuidance || ""),
+      sourceFooter: "Philippines Updated KBAs (315 Sites, Feb 2026 v17)",
+      isSimulated: false,
+    };
+  }
+
+  return {
+    kind: "substation",
+    layerId: "tech_substations",
+    layerName: "Grid Substations & Interconnects (Sim)",
+    featureKey: String(props.name || ""),
+    title: String(props.name || "Grid Substation"),
+    subtitle: "Grid Interconnect Node (Simulated)",
+    badge: "Substation",
+    badgeColor: "#D97706",
+    coordinates: coords,
+    tags: [
+      {
+        label: "Grid Interconnect",
+        title: "Transmission / Island Grid Tie-In",
+        explanation:
+          "Illustrative NGCP or local utility interconnection point used to demonstrate transmission proximity screening.",
+        tone: "amber",
+      },
+    ],
+    metrics: [{ label: "Voltage Level", value: String(props.voltage || "HV") }],
+    details: [],
+    isSimulated: true,
+  };
+}
+
 export function HorizonWorkspace() {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -137,6 +472,7 @@ export function HorizonWorkspace() {
   const [basemapMode, setBasemapMode] = useState<BasemapMode>("standard");
   const [chatQueryResult, setChatQueryResult] = useState<HorizonQueryResult | null>(null);
   const [selectedFeature, setSelectedFeature] = useState<SelectedMapFeature | null>(null);
+  const [overlappingFeatures, setOverlappingFeatures] = useState<SelectedMapFeature[]>([]);
   const [hoverLabel, setHoverLabel] = useState<{ x: number; y: number; title: string; sub?: string } | null>(null);
   const [auditModalPlantId, setAuditModalPlantId] = useState<string | null>(null);
   const [reportModalState, setReportModalState] = useState<{
@@ -479,6 +815,13 @@ export function HorizonWorkspace() {
       }
 
     }
+
+    // Enforce deterministic bottom-to-top MapLibre layer z-order:
+    // polygon fills -> polygon lines -> secondary points -> facility circles -> screening overlays
+    const orderedIds = computeOrderedMapLayerIds(allLayers, (id) => Boolean(map.getLayer(id)));
+    for (const id of orderedIds) {
+      map.moveLayer(id);
+    }
   }, [mapReady, manifest, loadedLayers, layerStates, tier, filteredPowerPlants, filteredDoeRe, geoFilter, isDark]);
 
   // 4. Sync Draft & Completed Screening Geometry overlay on map
@@ -555,6 +898,12 @@ export function HorizonWorkspace() {
         },
       });
     }
+
+    for (const id of SCREENING_OVERLAY_LAYER_IDS) {
+      if (map.getLayer(id)) {
+        map.moveLayer(id);
+      }
+    }
   }, [mapReady, draftVertices, screeningResult]);
 
   // 5. Handle Map Clicks (Drawing OR Inspecting Power Plants / Anonymized RE Projects)
@@ -583,337 +932,26 @@ export function HorizonWorkspace() {
         return;
       }
 
-      // Normal Inspect Mode: check clicked power plants, DOE Awarded RE contracts, WDPA protected areas, KBAs, or anonymized RE projects
-      const interactiveLayers = [
-        "circle-tech_doe_awarded_re",
-        "circle-tech_power_plants",
-        "circle-tech_substations",
-        "circle-eco_wdpa_points",
-        "fill-eco_wdpa_polygons",
-        "fill-eco_kba",
-      ].filter((id) => Boolean(map.getLayer(id)));
+      // Normal Inspect Mode: prioritize point/facility layers over broad polygon fills,
+      // and retain all deduplicated overlapping features so users can switch between them
+      const interactiveLayers = INSPECTABLE_LAYER_IDS.filter((id) => Boolean(map.getLayer(id)));
 
       if (interactiveLayers.length === 0) return;
 
-      const hits = map.queryRenderedFeatures(e.point, { layers: interactiveLayers });
-      if (!hits.length) {
+      const rawHits = map.queryRenderedFeatures(e.point, { layers: interactiveLayers });
+      if (!rawHits.length) {
         setSelectedFeature(null);
+        setOverlappingFeatures([]);
         return;
       }
 
-      const feat = hits[0];
-      const props = feat.properties || {};
-      const coords: [number, number] =
-        feat.geometry.type === "Point"
-          ? [feat.geometry.coordinates[0], feat.geometry.coordinates[1]]
-          : lngLat;
+      const prioritizedHits = deduplicateMapHits(sortMapHitsByPriority(rawHits)).slice(0, 6);
+      const mappedFeatures = prioritizedHits.map((hit) =>
+        buildSelectedFeatureFromHit(hit, lngLat, loadedLayers, tier)
+      );
 
-      if (feat.layer.id === "circle-tech_doe_awarded_re") {
-        const sensitivity = classifyFeatureSensitivity({
-          coordinates: coords,
-          name: String(props.projectName || props.name || ""),
-          rawStatus: String(props.stage || "Development"),
-          fuelType: String(props.technology || ""),
-          loadedLayers,
-          tier,
-        });
-        const stageStr = String(props.stage || "Development");
-        const basisStr = String(props.coordinateBasis || "OSM Centroid");
-        const tags: FeatureInfoTag[] = [
-          {
-            label: stageStr,
-            title: `DOE Service Contract Stage: ${stageStr}`,
-            explanation: /commercial/i.test(stageStr)
-              ? "Project has achieved Commercial Operation under its DOE Renewable Energy Service Contract (RESC) and is actively generating power."
-              : /pre-development/i.test(stageStr)
-              ? "Early-stage DOE RESC undergoing resource assessment, feasibility, permitting (ECC/LGU/PAMB/FPIC), and upstream site screening prior to financial close."
-              : "Active Development stage under a DOE RESC — project is advancing engineering, grid interconnection, and statutory clearances toward construction.",
-            tone: /commercial/i.test(stageStr) ? "emerald" : /pre-development/i.test(stageStr) ? "amber" : "teal",
-          },
-          {
-            label: "RA 9513 (RE Act)",
-            title: "Renewable Energy Act of 2008 (RA 9513)",
-            explanation:
-              "Awarded under the DOE Renewable Energy Service Contract framework with fiscal and market incentives (RPS, GEAP, Net Metering, tax holidays), subject to full environmental and social safeguards.",
-            tone: "teal",
-          },
-          {
-            label: basisStr.includes("Municipality")
-              ? "Indicative Location"
-              : basisStr.replace(" (OSM)", ""),
-            title: basisStr.includes("Municipality")
-              ? "Indicative Location"
-              : `Coordinate Resolution: ${basisStr}`,
-            explanation: basisStr.includes("Barangay")
-              ? "Mapped to the OpenStreetMap geographic centroid of the host barangay referenced in the DOE registry."
-              : basisStr.includes("Municipality")
-              ? /pre-development/i.test(stageStr)
-                ? "This project is in pre-development and DOE's registry does not specify a more precise location yet. The marker is placed at the host municipality/city level as an indicative reference only."
-                : "DOE's registry does not specify a more precise site location beyond the host municipality/city. The marker is placed at the municipality/city level as an indicative reference only."
-              : "Offshore or multi-LGU contract with no single municipality listed; mapped to the host province centroid.",
-            tone: basisStr.includes("Municipality") ? "amber" : "slate",
-          },
-        ];
-        setSelectedFeature({
-          kind: "doe_re",
-          layerId: "tech_doe_awarded_re",
-          layerName: "DOE Awarded RE Service Contracts (2026)",
-          featureKey: String(props.projectCode || props.id || props.projectName || ""),
-          title: String(props.projectName || props.name || "DOE RE Contract"),
-          subtitle: String(props.companyName || props.projectCode || "DOE Awarded RE"),
-          badge: String(props.technology || "RE Pipeline"),
-          badgeColor: "#015193",
-          coordinates: coords,
-          sensitivity,
-          tags,
-          metrics: [
-            { label: "Potential Capacity", value: `${props.potentialMw ?? 0} MW` },
-            { label: "Installed Capacity", value: `${props.installedMw ?? 0} MW` },
-          ],
-          details: [
-            { label: "Company / Developer", value: String(props.companyName || "—") },
-            { label: "Contract Stage", value: stageStr },
-            { label: "Island Group", value: String(props.islandGroup || "—") },
-            { label: "Region", value: String(props.region || "—") },
-            { label: "Province", value: String(props.province || "—") },
-            { label: "Municipality / City", value: String(props.municipality || "—") },
-            { label: "Barangay", value: props.barangay ? `Brgy. ${props.barangay}` : "" },
-            {
-              label: "Coordinate Basis",
-              value: basisStr.includes("Municipality")
-                ? "Indicative Location (Municipality/City)"
-                : basisStr,
-            },
-            { label: "Coordinates", value: `${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E` },
-          ],
-          sourceFooter: String(props.sourceLabel || "DOE Awarded RE Registry (2026)"),
-          isSimulated: false,
-        });
-      } else if (feat.layer.id === "circle-tech_power_plants") {
-        const sensitivity = classifyFeatureSensitivity({
-          coordinates: coords,
-          name: String(props.facilityName || props.name || ""),
-          rawStatus: String(props.status || "Operational"),
-          fuelType: String(props.fuelType || props.technology || ""),
-          cod: String(props.cod || ""),
-          loadedLayers,
-          tier,
-        });
-        const isOffGrid = /off-grid|spug/i.test(`${props.grid || ""} ${props.sourceSheet || ""}`);
-        const isRe = /solar|wind|hydro|geothermal|biomass/i.test(String(props.fuelType || ""));
-        const tags: FeatureInfoTag[] = [
-          {
-            label: isOffGrid ? "Off-Grid / SPUG" : "Main Grid",
-            title: isOffGrid ? "Off-Grid / Missionary Electrification (SPUG)" : "Main Grid-Connected Facility",
-            explanation: isOffGrid
-              ? "Operates in an isolated island or missionary area under NPC-SPUG, New Power Provider (NPP), or RA 11646 Microgrid frameworks subsidized by the Universal Charge for Missionary Electrification (UC-ME)."
-              : "Synchronized to the Luzon, Visayas, or Mindanao transmission/distribution grid under EPIRA (RA 9136), ERC Certificate of Compliance, and WESM/PSA dispatch rules.",
-            tone: isOffGrid ? "amber" : "teal",
-          },
-          {
-            label: isRe ? "Renewable Energy" : "Conventional Thermal",
-            title: isRe ? "Renewable Energy Asset (RA 9513)" : "Conventional / Fossil Thermal Asset",
-            explanation: isRe
-              ? "Clean energy generation facility eligible for RA 9513 priority dispatch and Renewable Portfolio Standards (RPS) compliance."
-              : "Fossil-based power station (coal, natural gas, or oil/diesel). Under E-NIPAS (RA 11038), new non-renewable plants are prohibited inside Natural Parks and Strict Nature Reserves.",
-            tone: isRe ? "emerald" : "slate",
-          },
-          {
-            label: String(props.status || "Operational"),
-            title: `Facility Status: ${props.status || "Operational"}`,
-            explanation:
-              "Reflects the facility's current operational or regulatory status in the RE Compass Master Inventory / DOE List of Existing Power Plants (LoEPP).",
-            tone: "indigo",
-          },
-        ];
-        setSelectedFeature({
-          kind: "power_plant",
-          layerId: "tech_power_plants",
-          layerName: "Power Plants & DOE RE Service Contracts",
-          featureKey: String(props.id || props.plantCode || props.facilityName || ""),
-          plantId: props.id ? String(props.id) : undefined,
-          currentVersion: props.currentVersion ? Number(props.currentVersion) : 1,
-          title: String(props.facilityName || props.name || "Power Plant"),
-          subtitle: String(props.parentDeveloper || props.operatingSpv || props.plantCode || "Power Plant"),
-          badge: String(props.fuelType || "Power Plant"),
-          badgeColor: "#0F766E",
-          coordinates: coords,
-          sensitivity,
-          tags,
-          metrics: [
-            { label: "Installed Capacity", value: `${props.installedMw ?? "—"} MW` },
-            { label: "Dependable Capacity", value: `${props.dependableMw ?? "—"} MW` },
-          ],
-          details: [
-            { label: "Operating SPV / Division", value: String(props.operatingSpv || "") },
-            { label: "Parent Developer", value: String(props.parentDeveloper || "") },
-            { label: "Status", value: String(props.status || "—") },
-            { label: "Grid", value: String(props.grid || "—") },
-            { label: "Region", value: String(props.region || "—") },
-            { label: "Province", value: String(props.province || "—") },
-            { label: "Municipality / City", value: String(props.municipality || "—") },
-            { label: "Barangay", value: props.barangay ? `Brgy. ${props.barangay}` : "" },
-            { label: "Technology Sub-Type", value: String(props.technology || "—") },
-            { label: "Engine / Unit Model", value: String(props.engineModel || "") },
-            { label: "Operating Hours / Day", value: String(props.operatingHours || "") },
-            { label: "Actual / Target COD", value: String(props.cod || "") },
-            { label: "Permitting Framework", value: String(props.permitting || "") },
-            { label: "Contract / Off-Taker", value: String(props.marketType || "") },
-            { label: "Coordinates", value: `${coords[1].toFixed(4)}°N, ${coords[0].toFixed(4)}°E` },
-          ],
-          sourceFooter: `Dataset: ${props.sourceDataset || "Inventory"} • Sheet: ${props.sourceSheet || ""} (${props.coordinateSource || "OSM"})`,
-          isSimulated: false,
-        });
-      } else if (feat.layer.id === "fill-eco_wdpa_polygons" || feat.layer.id === "circle-eco_wdpa_points") {
-        const iucn = String(props.iucnCat || "Not Reported");
-        const tags: FeatureInfoTag[] = [
-          {
-            label: "E-NIPAS (RA 11038)",
-            title: "Legislated Protected Area (E-NIPAS)",
-            explanation:
-              "Under RA 11038 (E-NIPAS Act) and DAO 2019-05, Strict Protection Zones (SPZs) are categorical NO-GO areas. Renewable energy inside Multiple-Use Zones (MUZs) requires LGU endorsement, PAMB clearance, DENR SAPA, and an ECC.",
-            tone: "red",
-          },
-          {
-            label: `IUCN: ${iucn}`,
-            title: `IUCN Management Category (${iucn})`,
-            explanation:
-              "International Union for Conservation of Nature classification indicating conservation strictness—from Ia/Ib (Strict Nature Reserve / Wilderness) and II (National Park) to V/VI (Protected Landscape/Seascape & Sustainable Use).",
-            tone: "amber",
-          },
-          {
-            label: String(props.marineType || "Terrestrial"),
-            title: `Ecological Realm: ${props.marineType || "Terrestrial"}`,
-            explanation:
-              "Indicates whether this protected site covers terrestrial, coastal, or marine habitats—determining DENR-BMB, BFAR, and PAMB coordination requirements.",
-            tone: "teal",
-          },
-        ];
-        if (props.customaryTerritory || props.maskedByCommunityShield) {
-          tags.push({
-            label: "Community Shield / ICCA",
-            title: "Indigenous / Community-Conserved Area",
-            explanation:
-              "Governed by Indigenous Peoples or local communities. Exact boundaries are masked to a 1 km grid on Tier 1/2 Public & LGU views; NCIP Living Consent (FPIC) under RA 8371 is strictly required.",
-            tone: "indigo",
-          });
-        }
-        setSelectedFeature({
-          kind: "wdpa",
-          layerId: feat.layer.id === "fill-eco_wdpa_polygons" ? "eco_wdpa_polygons" : "eco_wdpa_points",
-          layerName:
-            feat.layer.id === "fill-eco_wdpa_polygons"
-              ? "WDPA Protected Areas — Polygons (PHL)"
-              : "WDPA Protected Areas — Points (PHL)",
-          featureKey: String(props.wdpaid || props.name || ""),
-          title: String(props.name || "Protected Area"),
-          subtitle: String(props.designation || "WDPA Protected Area"),
-          badge: `WDPA • ${props.marineType || "Protected"}`,
-          badgeColor: "#B91C1C",
-          coordinates: coords,
-          tags,
-          metrics: [
-            { label: "IUCN Category", value: iucn },
-            { label: "Reported Area", value: `${props.areaKm2 ?? "—"} km²` },
-          ],
-          details: [
-            { label: "WDPA / Site ID", value: props.wdpaid ? String(props.wdpaid) : "" },
-            { label: "Site Type", value: String(props.siteType || "") },
-            { label: "Realm", value: String(props.marineType || "—") },
-            { label: "Island Group", value: String(props.islandGroup || "—") },
-            { label: "Region", value: String(props.region || "—") },
-            { label: "Province", value: String(props.province || "—") },
-            { label: "Status", value: `${props.status || "—"}${props.statusYear ? ` (${props.statusYear})` : ""}` },
-            { label: "Governance Type", value: String(props.govType || "") },
-            { label: "Management Authority", value: String(props.mangAuth || "") },
-          ],
-          note: String(props.safeguardGuidance || ""),
-          sourceFooter: "UNEP-WCMC / IUCN WDPA_WDOECM Oct 2026 (PHL Shards 0–2)",
-          isSimulated: false,
-        });
-      } else if (feat.layer.id === "fill-eco_kba") {
-        const elevStr =
-          Number(props.maxElev || 0) > 0 ? `${props.minElev ?? 0} m – ${props.maxElev} m` : "";
-        const depthStr =
-          Number(props.maxDepth || 0) !== 0 ? `${props.minDepth ?? 0} m – ${props.maxDepth} m` : "";
-        const tags: FeatureInfoTag[] = [
-          {
-            label: "PEISS ECA",
-            title: "Environmentally Critical Area (PEISS)",
-            explanation:
-              "Key Biodiversity Areas are science-based conservation designations classified as ECAs under PD 1586 / DAO 2003-30 / EMB MC 2014-005. They are not automatic statutory bans, but prohibit a CNC and trigger mandatory EIA, EMP, public participation, and an ECC.",
-            tone: "amber",
-          },
-          {
-            label: "Critical Habitat",
-            title: "Multilateral Lender Critical Habitat Standard",
-            explanation:
-              "International lenders (IFC, ADB, World Bank) classify KBAs as Critical Habitat, requiring net biodiversity gain / no-net-loss mitigation hierarchies beyond baseline national permitting.",
-            tone: "teal",
-          },
-          {
-            label: String(props.kbaStatus || "KBA Site"),
-            title: `KBA Recognition Status: ${props.kbaStatus || "KBA"}`,
-            explanation:
-              "Indicates whether this site is a confirmed or proposed Key Biodiversity Area in the February 2026 national update (315 Philippine KBAs).",
-            tone: "slate",
-          },
-        ];
-        setSelectedFeature({
-          kind: "wdpa",
-          layerId: "eco_kba",
-          layerName: "Key Biodiversity Areas — 315 Updated KBAs (Feb 2026)",
-          featureKey: String(props.kbaId || props.name || ""),
-          title: String(props.name || "Key Biodiversity Area"),
-          subtitle: String(props.kbaType || "Key Biodiversity Area"),
-          badge: String(props.kbaClass || "KBA"),
-          badgeColor: "#D97706",
-          coordinates: coords,
-          tags,
-          metrics: [
-            { label: "Area", value: `${props.areaSqkm ?? "—"} km²` },
-            { label: "KBA ID", value: props.kbaId ? `#${props.kbaId}` : "—" },
-          ],
-          details: [
-            { label: "KBA Category", value: String(props.kbaCategory || "—") },
-            { label: "Global Category", value: String(props.globalCategory || "") },
-            { label: "Site Status", value: String(props.kbaStatus || "—") },
-            { label: "Island Group", value: String(props.islandGroup || "—") },
-            { label: "Region(s)", value: String(props.regionsList || props.region || "—") },
-            { label: "Province(s)", value: String(props.provincesList || props.province || "—") },
-            { label: "Municipality / City", value: String(props.municipalitiesList || "") },
-            { label: "Elevation Range", value: elevStr },
-            { label: "Depth Range", value: depthStr },
-          ],
-          note: String(props.safeguardGuidance || ""),
-          sourceFooter: "Philippines Updated KBAs (315 Sites, Feb 2026 v17)",
-          isSimulated: false,
-        });
-      } else {
-        setSelectedFeature({
-          kind: "substation",
-          layerId: "tech_substations",
-          layerName: "Grid Substations & Interconnects (Sim)",
-          featureKey: String(props.name || ""),
-          title: String(props.name || "Grid Substation"),
-          subtitle: "Grid Interconnect Node (Simulated)",
-          badge: "Substation",
-          badgeColor: "#D97706",
-          coordinates: coords,
-          tags: [
-            {
-              label: "Grid Interconnect",
-              title: "Transmission / Island Grid Tie-In",
-              explanation:
-                "Illustrative NGCP or local utility interconnection point used to demonstrate transmission proximity screening.",
-              tone: "amber",
-            },
-          ],
-          metrics: [{ label: "Voltage Level", value: String(props.voltage || "HV") }],
-          details: [],
-          isSimulated: true,
-        });
-      }
+      setSelectedFeature(mappedFeatures[0] ?? null);
+      setOverlappingFeatures(mappedFeatures);
     };
 
     const handleMouseMove = (e: maplibregl.MapMouseEvent) => {
@@ -921,20 +959,7 @@ export function HorizonWorkspace() {
         setHoverLabel(null);
         return;
       }
-      const hoverLayers = [
-        "circle-tech_doe_awarded_re",
-        "circle-tech_power_plants",
-        "circle-tech_substations",
-        "circle-eco_wdpa_points",
-        "fill-eco_wdpa_polygons",
-        "fill-eco_kba",
-        "fill-eco_nipas",
-        "fill-eco_mpa",
-        "fill-eco_shoreline",
-        "fill-ten_cadt",
-        "fill-ten_municipal_waters",
-        "fill-ten_prime_agri",
-      ].filter((id) => Boolean(map.getLayer(id)));
+      const hoverLayers = HOVER_LAYER_IDS.filter((id) => Boolean(map.getLayer(id)));
 
       if (!hoverLayers.length) {
         map.getCanvas().style.cursor = "";
@@ -942,13 +967,14 @@ export function HorizonWorkspace() {
         return;
       }
 
-      const hits = map.queryRenderedFeatures(e.point, { layers: hoverLayers });
-      if (!hits.length) {
+      const rawHits = map.queryRenderedFeatures(e.point, { layers: hoverLayers });
+      if (!rawHits.length) {
         map.getCanvas().style.cursor = "";
         setHoverLabel(null);
         return;
       }
 
+      const hits = sortMapHitsByPriority(rawHits);
       map.getCanvas().style.cursor = "pointer";
       const f = hits[0];
       const p = f.properties || {};
@@ -1420,7 +1446,12 @@ export function HorizonWorkspace() {
       {selectedFeature && !screeningResult && (
         <FeatureInfoCard
           feature={selectedFeature}
-          onClose={() => setSelectedFeature(null)}
+          overlappingFeatures={overlappingFeatures}
+          onSelectFeature={(f) => setSelectedFeature(f)}
+          onClose={() => {
+            setSelectedFeature(null);
+            setOverlappingFeatures([]);
+          }}
           onZoomTo={handleFocusPlant}
           onOpenDossier={openDossierInNotebook}
           onOpenRevisionHistory={(pid) => setAuditModalPlantId(pid)}
@@ -1460,12 +1491,12 @@ export function HorizonWorkspace() {
             } catch {
               // ignore refresh error
             }
-            setSelectedFeature((prev) =>
-              prev && prev.plantId === updated.id
+            const applyPlantPatch = (item: SelectedMapFeature): SelectedMapFeature =>
+              item.plantId === updated.id
                 ? {
-                    ...prev,
+                    ...item,
                     title: updated.name,
-                    subtitle: updated.parentDeveloper || updated.operatingSpv || prev.subtitle,
+                    subtitle: updated.parentDeveloper || updated.operatingSpv || item.subtitle,
                     badge: updated.technologyType,
                     currentVersion: updated.currentVersion,
                     metrics: [
@@ -1473,8 +1504,9 @@ export function HorizonWorkspace() {
                       { label: "Dependable Capacity", value: `${updated.dependableMw} MW` },
                     ],
                   }
-                : prev
-            );
+                : item;
+            setSelectedFeature((prev) => (prev ? applyPlantPatch(prev) : prev));
+            setOverlappingFeatures((prev) => prev.map(applyPlantPatch));
           }}
         />
       )}

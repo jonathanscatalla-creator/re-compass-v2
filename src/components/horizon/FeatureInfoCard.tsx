@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, ArrowUpRight, MapPin, Shield, Zap, Trees, AlertTriangle, HelpCircle, History, Flag } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, ArrowUpRight, MapPin, Shield, Zap, Trees, AlertTriangle, HelpCircle, History, Flag, Layers } from "lucide-react";
 import type { SensitivityAssessment } from "@/lib/spatial/sensitivityClassifier";
 
 export interface FeatureInfoTag {
@@ -35,6 +35,8 @@ export interface SelectedMapFeature {
 
 interface FeatureInfoCardProps {
   feature: SelectedMapFeature;
+  overlappingFeatures?: SelectedMapFeature[];
+  onSelectFeature?: (feature: SelectedMapFeature) => void;
   onClose: () => void;
   onZoomTo: (lng: number, lat: number) => void;
   onOpenDossier?: (dossierId: string) => void;
@@ -53,6 +55,8 @@ const TAG_TONE_CLASSES: Record<NonNullable<FeatureInfoTag["tone"]>, string> = {
 
 export function FeatureInfoCard({
   feature,
+  overlappingFeatures = [],
+  onSelectFeature,
   onClose,
   onZoomTo,
   onOpenDossier,
@@ -60,6 +64,10 @@ export function FeatureInfoCard({
   onReportIssue,
 }: FeatureInfoCardProps) {
   const [activeTag, setActiveTag] = useState<FeatureInfoTag | null>(null);
+
+  useEffect(() => {
+    setActiveTag(null);
+  }, [feature.layerId, feature.featureKey, feature.title]);
 
   const Icon =
     feature.kind === "wdpa"
@@ -114,6 +122,44 @@ export function FeatureInfoCard({
 
       {/* Scrollable Body */}
       <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+        {/* Multi-Hit Overlapping Feature Switcher */}
+        {overlappingFeatures.length > 1 && onSelectFeature && (
+          <div className="rounded-xl border border-[#015193]/25 bg-[var(--bg-secondary)] p-2.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <Layers className="h-3 w-3 text-[#015193] dark:text-[#87B9CF]" />
+              Overlapping at Clicked Point ({overlappingFeatures.length})
+            </div>
+            <div className="mt-1.5 flex flex-col gap-1">
+              {overlappingFeatures.map((item, idx) => {
+                const isActive =
+                  item.layerId === feature.layerId &&
+                  item.featureKey === feature.featureKey &&
+                  item.title === feature.title;
+                return (
+                  <button
+                    key={`${item.layerId || "layer"}-${item.featureKey || idx}`}
+                    type="button"
+                    onClick={() => onSelectFeature(item)}
+                    className={`flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-left transition ${
+                      isActive
+                        ? "border-[#015193] bg-[#E5F0F6] text-[#015193] dark:border-[#87B9CF] dark:bg-[#1E344D] dark:text-[#FDF8F0]"
+                        : "border-transparent bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-subtle)]"
+                    }`}
+                  >
+                    <span className="truncate text-[11px] font-semibold">{item.title}</span>
+                    <span
+                      className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase text-white"
+                      style={{ backgroundColor: item.badgeColor }}
+                    >
+                      {item.badge}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Clickable Explanatory Tags */}
         {feature.tags && feature.tags.length > 0 && (
           <div className="space-y-2">
