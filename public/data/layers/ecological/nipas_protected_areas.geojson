@@ -1,0 +1,41 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Taklong Island National Marine Reserve (NIPAS)",
+        "zone": "Strict Protection Zone",
+        "safeguardGuidance": "E-NIPAS (RA 11038) strictly prohibits industrial energy infrastructure inside strict protection zones."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.49, 10.45], [122.56, 10.45], [122.56, 10.39], [122.49, 10.39], [122.49, 10.45]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Siargao Island Protected Landscape & Seascape (SIPLAS — Strict Core)",
+        "zone": "Strict Protection / Del Carmen Mangrove Core",
+        "safeguardGuidance": "E-NIPAS (RA 11038) & PAMB clearance required; strict protection zones are NO-GO for utility-scale RE."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[125.95, 9.93], [126.03, 9.93], [126.03, 9.83], [125.95, 9.83], [125.95, 9.93]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mt. Makiling / Southern Laguna Watershed Buffer (NIPAS)",
+        "zone": "Protected Watershed Core",
+        "safeguardGuidance": "Protected forest reserve; avoid transmission clearing or substation siting."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.17, 14.17], [121.24, 14.17], [121.24, 14.11], [121.17, 14.11], [121.17, 14.17]]]
+      }
+    }
+  ]
+}

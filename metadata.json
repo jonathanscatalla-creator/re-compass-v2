@@ -1,0 +1,8 @@
+{
+  "name": "RE Compass (Philippines)",
+  "description": "Responsible Energy Initiative Philippines (REI PH) spatial decision support platform, feature database, and grounded regulatory knowledge commons powered by Aura.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

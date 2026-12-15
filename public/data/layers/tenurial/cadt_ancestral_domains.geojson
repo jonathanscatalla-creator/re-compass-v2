@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Siargao Customary & Ancestral Stewardship Domain (CADT/CALT)",
+        "safeguardGuidance": "IPRA (RA 8371) & NCIP Living Consent (FPIC) strictly required prior to any site entry or survey. Masked to 1km grid on Public Tier."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[126.01, 9.86], [126.08, 9.86], [126.08, 9.79], [126.01, 9.79], [126.01, 9.86]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Sierra Madre – Eastern Laguna Ancestral Foothill Domain (CADT)",
+        "safeguardGuidance": "Ancestral domain claim requiring NCIP Certification Precondition and Living Consent before transmission routing."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.37, 14.52], [121.48, 14.52], [121.48, 14.37], [121.37, 14.37], [121.37, 14.52]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Guimaras Inland Ati Ancestral Settlement (CADT/CALT)",
+        "safeguardGuidance": "Protected ancestral community settlement; NO-GO without full Living Consent and community benefit-sharing."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.58, 10.60], [122.63, 10.60], [122.63, 10.55], [122.58, 10.55], [122.58, 10.60]]]
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "LDB-FSPV-01",
+        "projectCode": "LDB-FSPV-01",
+        "corridorId": "laguna_de_bay",
+        "technology": "Floating Solar PV",
+        "capacityMw": 150,
+        "status": "Pre-Feasibility / Upstream Screening",
+        "province": "Rizal / Laguna",
+        "municipality": "Binangonan – Pililla Sector",
+        "dossierSourceId": "dossier_ldb_01",
+        "safeguardNote": "Overlaps artisanal lake fishery zones; requires LLDA clearance and fisherfolk co-governance dialogue."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.21, 14.43], [121.255, 14.43], [121.255, 14.395], [121.21, 14.395], [121.21, 14.43]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "LDB-FSPV-02",
+        "projectCode": "LDB-FSPV-02",
+        "corridorId": "laguna_de_bay",
+        "technology": "Floating Solar PV",
+        "capacityMw": 90,
+        "status": "Early Concept Screening",
+        "province": "Laguna",
+        "municipality": "Calamba – Cabuyao Sector",
+        "dossierSourceId": "dossier_ldb_01",
+        "safeguardNote": "Near southern lakefront buffer and municipal fishpen transition area."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.18, 14.27], [121.215, 14.27], [121.215, 14.24], [121.18, 14.24], [121.18, 14.27]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GMS-OSW-01",
+        "projectCode": "GMS-OSW-01",
+        "corridorId": "guimaras",
+        "technology": "Offshore Wind",
+        "capacityMw": 300,
+        "status": "Wind Energy Service Contract (Screening)",
+        "province": "Guimaras / Negros Occidental",
+        "municipality": "San Lorenzo – Guimaras Strait",
+        "dossierSourceId": "dossier_gms_01",
+        "safeguardNote": "Straddles 15-km municipal fishing waters and approaches Taklong Island marine buffer."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.71, 10.63], [122.79, 10.63], [122.79, 10.54], [122.71, 10.54], [122.71, 10.63]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GMS-SOL-02",
+        "projectCode": "GMS-SOL-02",
+        "corridorId": "guimaras",
+        "technology": "Utility-Scale Solar PV",
+        "capacityMw": 45,
+        "status": "Site Identification",
+        "province": "Guimaras",
+        "municipality": "Buenavista – San Lorenzo",
+        "dossierSourceId": "dossier_gms_01",
+        "safeguardNote": "Adjacent to agricultural orchard zones; requires CLUP zoning consistency check."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.64, 10.62], [122.67, 10.62], [122.67, 10.595], [122.64, 10.595], [122.64, 10.62]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "SMB-OSW-01",
+        "projectCode": "SMB-OSW-01",
+        "corridorId": "san_miguel_bay",
+        "technology": "Offshore Wind",
+        "capacityMw": 450,
+        "status": "Resource Assessment",
+        "province": "Camarines Sur / Camarines Norte",
+        "municipality": "Mercedes – Tinambac – Calabanga Bay",
+        "dossierSourceId": "dossier_smb_01",
+        "safeguardNote": "High artisanal fishing intensity; requires participatory marine spatial planning with BFAR and coastal LGUs."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.13, 13.94], [123.24, 13.94], [123.24, 13.84], [123.13, 13.84], [123.13, 13.94]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "SGO-SOL-01",
+        "projectCode": "SGO-SOL-01",
+        "corridorId": "siargao",
+        "technology": "Hybrid Solar PV + BESS Microgrid",
+        "capacityMw": 18,
+        "status": "Resilience & Grid Modernization Concept",
+        "province": "Surigao del Norte",
+        "municipality": "Dapa – Del Carmen Corridor",
+        "dossierSourceId": "dossier_sgo_01",
+        "safeguardNote": "Located inside SIPLAS multiple-use perimeter; requires PAMB clearance and Living Consent verification."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[126.02, 9.81], [126.055, 9.81], [126.055, 9.78], [126.02, 9.78], [126.02, 9.81]]]
+      }
+    }
+  ]
+}

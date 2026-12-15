@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Taklong – Nueva Valencia Reef Sanctuary MPA",
+        "safeguardGuidance": "Locally managed no-take reef sanctuary; avoid offshore turbine placement and cable trenching."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.52, 10.49], [122.61, 10.49], [122.61, 10.41], [122.52, 10.41], [122.52, 10.49]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mercedes – Apuao Reef & Fish Sanctuary MPA",
+        "safeguardGuidance": "Municipal marine sanctuary in San Miguel Bay; maintain exclusion buffer for cable corridors."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.04, 14.08], [123.12, 14.08], [123.12, 13.99], [123.04, 13.99], [123.04, 14.08]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Del Carmen – Sugba Lagoon Mangrove MPA",
+        "safeguardGuidance": "Strict mangrove and seagrass sanctuary; no landfall or grid clearing permitted."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[125.93, 9.89], [126.01, 9.89], [126.01, 9.82], [125.93, 9.82], [125.93, 9.89]]]
+      }
+    }
+  ]
+}

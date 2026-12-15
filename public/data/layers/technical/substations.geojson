@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "NGCP Biñan 230kV Substation", "voltage": "230 kV", "corridorId": "laguna_de_bay" },
+      "geometry": { "type": "Point", "coordinates": [121.08, 14.32] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "NGCP Calamba 230kV Substation", "voltage": "230 kV", "corridorId": "laguna_de_bay" },
+      "geometry": { "type": "Point", "coordinates": [121.14, 14.20] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Guimaras – Iloilo 138kV Interconnect", "voltage": "138 kV", "corridorId": "guimaras" },
+      "geometry": { "type": "Point", "coordinates": [122.60, 10.67] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "NGCP Naga 230kV Substation", "voltage": "230 kV", "corridorId": "san_miguel_bay" },
+      "geometry": { "type": "Point", "coordinates": [123.19, 13.62] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Dapa 69kV Island Grid Tie-In", "voltage": "69 kV", "corridorId": "siargao" },
+      "geometry": { "type": "Point", "coordinates": [126.05, 9.76] }
+    }
+  ]
+}

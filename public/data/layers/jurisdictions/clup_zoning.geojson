@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "LLDA / Rizal–Laguna Lakefront CLUP Multiple-Use Zone", "clupZone": "Water Production & Ecological Buffer" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.13, 14.50], [121.39, 14.50], [121.39, 14.20], [121.13, 14.20], [121.13, 14.50]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "San Lorenzo & Buenavista Coastal CLUP Zone", "clupZone": "Agri-Tourism & Coastal Resource Management" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.55, 10.70], [122.70, 10.70], [122.70, 10.50], [122.55, 10.50], [122.55, 10.70]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Dapa – Del Carmen – General Luna CLUP Overlay", "clupZone": "Protected Eco-Tourism & Island Resilience Zone" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[125.97, 9.93], [126.15, 9.93], [126.15, 9.75], [125.97, 9.75], [125.97, 9.93]]]
+      }
+    }
+  ]
+}

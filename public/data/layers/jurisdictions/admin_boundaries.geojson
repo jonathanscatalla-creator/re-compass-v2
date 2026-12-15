@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Laguna de Bay Basin Jurisdictions (Rizal / Laguna / NCR)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.05, 14.55], [121.45, 14.55], [121.45, 14.12], [121.05, 14.12], [121.05, 14.55]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Province of Guimaras & Guimaras Strait Corridor" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.46, 10.76], [122.86, 10.76], [122.86, 10.38], [122.46, 10.38], [122.46, 10.76]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "San Miguel Bay Inter-LGU Corridor (Camarines Sur / Norte)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.00, 14.08], [123.35, 14.08], [123.35, 13.66], [123.00, 13.66], [123.00, 14.08]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Siargao Island Municipalities (Surigao del Norte)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[125.90, 10.02], [126.20, 10.02], [126.20, 9.70], [125.90, 9.70], [125.90, 10.02]]]
+      }
+    }
+  ]
+}

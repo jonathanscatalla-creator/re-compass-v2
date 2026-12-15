@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Laguna de Bay High-Irradiance Basin", "resourceType": "Solar GHI > 5.0 kWh/m2/day" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.14, 14.48], [121.38, 14.48], [121.38, 14.21], [121.14, 14.21], [121.14, 14.48]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Guimaras Strait Class-A Wind Corridor", "resourceType": "Offshore Wind 7.5–8.6 m/s @ 100m" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.66, 10.74], [122.86, 10.74], [122.86, 10.42], [122.66, 10.42], [122.66, 10.74]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "San Miguel Bay Offshore Wind Basin", "resourceType": "Offshore Wind 7.2–8.2 m/s @ 100m" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.06, 14.03], [123.32, 14.03], [123.32, 13.76], [123.06, 13.76], [123.06, 14.03]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Siargao Island Solar Microgrid Corridor", "resourceType": "Solar GHI 4.8–5.2 kWh/m2/day" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[125.98, 9.95], [126.13, 9.95], [126.13, 9.75], [125.98, 9.75], [125.98, 9.95]]]
+      }
+    }
+  ]
+}

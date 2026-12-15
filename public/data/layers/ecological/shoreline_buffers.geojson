@@ -1,0 +1,49 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Laguna de Bay Eastern & Southern Shoreline Easement",
+        "safeguardGuidance": "Respect statutory salvage zone and flood-retention buffer under LLDA & Water Code."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.15, 14.25], [121.25, 14.25], [121.25, 14.21], [121.15, 14.21], [121.15, 14.25]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Guimaras Eastern Coastal Mangrove Buffer",
+        "safeguardGuidance": "Coastal greenbelt protecting fishing barangays from storm surge; route underground cables via existing roads."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.67, 10.63], [122.71, 10.63], [122.71, 10.51], [122.67, 10.51], [122.67, 10.63]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "San Miguel Bay Calabanga–Tinambac Mangrove Greenbelt",
+        "safeguardGuidance": "Critical mangrove nursery belt; avoid clearing for offshore wind substations."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.16, 13.79], [123.31, 13.79], [123.31, 13.74], [123.16, 13.74], [123.16, 13.79]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Siargao Eastern Reef & Coastal Easement Buffer",
+        "safeguardGuidance": "Statutory coastal easement and tourism/fisherfolk landing access corridor."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[126.11, 9.88], [126.16, 9.88], [126.16, 9.77], [126.11, 9.77], [126.11, 9.88]]]
+      }
+    }
+  ]
+}

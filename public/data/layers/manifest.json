@@ -1,0 +1,275 @@
+{
+  "version": "1.0.0-beta",
+  "updatedAt": "2026-11-26",
+  "corridors": [
+    {
+      "id": "laguna_de_bay",
+      "name": "Laguna de Bay",
+      "region": "CALABARZON / NCR",
+      "reFocus": "Floating Solar PV",
+      "center": [121.25, 14.37],
+      "zoom": 10.6,
+      "summary": "Inland freshwater lake balancing utility-scale floating solar proposals with artisanal fisherfolk commons, wetland biodiversity buffers, and LLDA lakefront governance.",
+      "projectCodes": ["LDB-FSPV-01", "LDB-FSPV-02"]
+    },
+    {
+      "id": "guimaras",
+      "name": "Guimaras Strait & Island",
+      "region": "Western Visayas (Region VI)",
+      "reFocus": "Offshore Wind & Coastal Solar",
+      "center": [122.62, 10.56],
+      "zoom": 10.4,
+      "summary": "High wind-resource strait intersecting 15-km municipal fishing waters, Taklong Island National Marine Reserve (NIPAS), and island agricultural landscapes.",
+      "projectCodes": ["GMS-OSW-01", "GMS-SOL-02"]
+    },
+    {
+      "id": "san_miguel_bay",
+      "name": "San Miguel Bay",
+      "region": "Bicol Region (Region V)",
+      "reFocus": "Offshore Wind",
+      "center": [123.18, 13.84],
+      "zoom": 10.3,
+      "summary": "Productive shallow-bay artisanal fishery and mangrove corridor where offshore wind siting requires strict upstream safeguarding of municipal waters and coastal habitats.",
+      "projectCodes": ["SMB-OSW-01"]
+    },
+    {
+      "id": "siargao",
+      "name": "Siargao Island",
+      "region": "Caraga (Region XIII)",
+      "reFocus": "Hybrid Solar & Microgrid",
+      "center": [126.05, 9.86],
+      "zoom": 10.6,
+      "summary": "Island grid transition within Siargao Island Protected Landscape and Seascape (SIPLAS), mangrove MPAs, and sensitive customary/ancestral stewardship areas.",
+      "projectCodes": ["SGO-SOL-01"]
+    }
+  ],
+  "categories": [
+    {
+      "id": "technical",
+      "label": "Technical & Grid Infrastructure",
+      "description": "Resource corridors, transmission nodes, and anonymized RE project footprints.",
+      "layers": [
+        {
+          "id": "tech_doe_awarded_re",
+          "name": "DOE Awarded RE Service Contracts (2026)",
+          "category": "technical",
+          "description": "All 1,242 DOE Awarded Solar, Wind, Hydro, Geothermal & Biomass contracts geocoded to Barangay or Municipality/City centroids (unified with Power Plants & filterable by Geography, Technology & Status).",
+          "file": "technical/doe_awarded_re_contracts.geojson",
+          "geometryType": "point",
+          "color": "#006D77",
+          "fillOpacity": 0.9,
+          "sensitivity": "informational",
+          "geoFilterable": true,
+          "mergedIntoLayerId": "tech_power_plants",
+          "hiddenInLayerDrawer": true,
+          "sourceAttribution": "DOE Awarded RE Projects Registries (May–Aug 2026) + OSM Centroids"
+        },
+        {
+          "id": "tech_power_plants",
+          "name": "Power Plants & DOE RE Service Contracts",
+          "category": "technical",
+          "description": "Unified Philippine Power Plant Inventory (operational, committed, SPUG & DOE LoEPP) and all 1,242 DOE Awarded RE Service Contracts — filterable together by Geography, Technology, and Status.",
+          "file": "technical/power_plants_inventory.geojson",
+          "geometryType": "point",
+          "color": "#0F766E",
+          "fillOpacity": 0.9,
+          "sensitivity": "informational",
+          "powerPlantLayer": true,
+          "hiddenInLayerDrawer": true,
+          "sourceAttribution": "RE Compass Power Plant Inventory (DOE/SPUG) & DOE Awarded RE Service Contracts Registries (2026)"
+        },
+        {
+          "id": "tech_resource_zones",
+          "name": "RE Resource Potential Zones (Sim)",
+          "category": "technical",
+          "description": "Simulated dataset: illustrative high-yield solar irradiance and offshore wind resource corridors across pilot basins for demonstration only (not official nationwide resource boundaries).",
+          "file": "technical/resource_zones.geojson",
+          "geometryType": "polygon",
+          "color": "#0EA5E9",
+          "fillOpacity": 0.22,
+          "sensitivity": "informational",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on DOE / NREL Wind & Solar Atlas)"
+        },
+        {
+          "id": "tech_substations",
+          "name": "Grid Substations & Interconnects (Sim)",
+          "category": "technical",
+          "description": "Simulated dataset: illustrative high-voltage substations and island grid tie-in points across pilot corridors for demonstration only (not official NGCP substation coordinates).",
+          "file": "technical/substations.geojson",
+          "geometryType": "point",
+          "color": "#F59E0B",
+          "fillOpacity": 0.9,
+          "sensitivity": "informational",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on NGCP Transmission Development Plan)"
+        }
+      ]
+    },
+    {
+      "id": "ecological",
+      "label": "Ecological & Natural Capital Baselines",
+      "description": "Statutory protected areas, biodiversity hotspots, marine reserves, and coastal buffers.",
+      "layers": [
+        {
+          "id": "eco_wdpa_polygons",
+          "name": "WDPA Protected Areas — Polygons (PHL)",
+          "category": "ecological",
+          "description": "Official WDPA/WDOECM Oct 2026 Philippines protected area boundaries (filterable by Island Group, Region & Province).",
+          "file": "ecological/wdpa_protected_polygons.geojson",
+          "geometryType": "polygon",
+          "color": "#B91C1C",
+          "fillOpacity": 0.34,
+          "sensitivity": "no_go",
+          "geoFilterable": true,
+          "sourceAttribution": "UNEP-WCMC / IUCN WDPA_WDOECM Oct 2026 (PHL)"
+        },
+        {
+          "id": "eco_wdpa_points",
+          "name": "WDPA Protected Areas — Points (PHL)",
+          "category": "ecological",
+          "description": "Official WDPA/WDOECM Oct 2026 Philippines protected area point records (filterable by Island Group, Region & Province).",
+          "file": "ecological/wdpa_protected_points.geojson",
+          "geometryType": "point",
+          "color": "#EA580C",
+          "fillOpacity": 0.9,
+          "sensitivity": "conditional",
+          "geoFilterable": true,
+          "sourceAttribution": "UNEP-WCMC / IUCN WDPA_WDOECM Oct 2026 (PHL)"
+        },
+        {
+          "id": "eco_nipas",
+          "name": "NIPAS Protected Areas (Sim)",
+          "category": "ecological",
+          "description": "Simulated dataset: illustrative pilot-corridor strict protection and multiple-use zones under E-NIPAS (RA 11038) for demonstration only. Use the WDPA Protected Areas layers for official nationwide records.",
+          "file": "ecological/nipas_protected_areas.geojson",
+          "geometryType": "polygon",
+          "color": "#DC2626",
+          "fillOpacity": 0.35,
+          "sensitivity": "no_go",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on DENR-BMB E-NIPAS Baseline)"
+        },
+        {
+          "id": "eco_kba",
+          "name": "Key Biodiversity Areas — 315 Updated KBAs (Feb 2026)",
+          "category": "ecological",
+          "description": "315 updated terrestrial, freshwater, and marine Key Biodiversity Areas across the Philippines (Feb 2026 v17), filterable by Island Group, Region, and Province.",
+          "file": "ecological/kba_zones.geojson",
+          "geometryType": "polygon",
+          "color": "#D97706",
+          "fillOpacity": 0.28,
+          "sensitivity": "conditional",
+          "geoFilterable": true,
+          "sourceAttribution": "Philippines Updated KBAs (315 Sites, Feb 2026 v17)"
+        },
+        {
+          "id": "eco_mpa",
+          "name": "Marine Protected Areas (MPAs) (Sim)",
+          "category": "ecological",
+          "description": "Simulated dataset: illustrative pilot-corridor locally managed fish sanctuaries, mangrove reserves, and marine no-take zones for demonstration only (not official nationwide MPA boundaries).",
+          "file": "ecological/mpa_sanctuaries.geojson",
+          "geometryType": "polygon",
+          "color": "#2563EB",
+          "fillOpacity": 0.32,
+          "sensitivity": "conditional",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on BFAR / LGU Coastal Resource Management)"
+        },
+        {
+          "id": "eco_shoreline",
+          "name": "Shoreline & Mangrove Buffers (Sim)",
+          "category": "ecological",
+          "description": "Simulated dataset: illustrative pilot-corridor coastal easement, mangrove greenbelt, and storm-surge buffer zones for demonstration only (not official nationwide easement polygons).",
+          "file": "ecological/shoreline_buffers.geojson",
+          "geometryType": "polygon",
+          "color": "#059669",
+          "fillOpacity": 0.28,
+          "sensitivity": "conditional",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on DENR Coastal Easement Baseline)"
+        }
+      ]
+    },
+    {
+      "id": "tenurial",
+      "label": "Tenurial Rights, Livelihoods & Public Commons",
+      "description": "Ancestral domains, municipal fishing waters, and prime food-producing lands.",
+      "layers": [
+        {
+          "id": "ten_cadt",
+          "name": "CADT / CALT Ancestral Domains (Sim)",
+          "category": "tenurial",
+          "description": "Simulated dataset: illustrative pilot-corridor ancestral domains and customary territories requiring Living Consent (NCIP FPIC), masked to a 1km grid on Public Tier. For demonstration only — not official NCIP boundaries.",
+          "file": "tenurial/cadt_ancestral_domains.geojson",
+          "geometryType": "polygon",
+          "color": "#9333EA",
+          "fillOpacity": 0.35,
+          "sensitivity": "no_go",
+          "communityShield": true,
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on NCIP Ancestral Domain Registry; Community Shield Protected)"
+        },
+        {
+          "id": "ten_municipal_waters",
+          "name": "15-km Municipal Fishing Waters (Sim)",
+          "category": "tenurial",
+          "description": "Simulated dataset: illustrative pilot-corridor artisanal and small-scale fisherfolk priority waters under the Philippine Fisheries Code (RA 8550 / RA 10654) for demonstration only.",
+          "file": "tenurial/municipal_fishing_waters.geojson",
+          "geometryType": "polygon",
+          "color": "#0284C7",
+          "fillOpacity": 0.24,
+          "sensitivity": "conditional",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on NAMRIA / BFAR Municipal Waters Baseline)"
+        },
+        {
+          "id": "ten_prime_agri",
+          "name": "Prime Agricultural & Food Lands (Sim)",
+          "category": "tenurial",
+          "description": "Simulated dataset: illustrative pilot-corridor irrigated rice lands and strategic agricultural/fishery development zones (SAFDZ) for demonstration only (not official DA-BSWM boundaries).",
+          "file": "tenurial/prime_agricultural_land.geojson",
+          "geometryType": "polygon",
+          "color": "#65A30D",
+          "fillOpacity": 0.28,
+          "sensitivity": "conditional",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on DA-BSWM SAFDZ Baseline)"
+        }
+      ]
+    },
+    {
+      "id": "jurisdictions",
+      "label": "Local Jurisdictions & Planning Overlays",
+      "description": "Comprehensive Land Use Plan (CLUP) zones and LGU administrative boundaries.",
+      "layers": [
+        {
+          "id": "jur_clup",
+          "name": "LGU CLUP Zoning Overlays (Sim)",
+          "category": "jurisdictions",
+          "description": "Simulated dataset: illustrative pilot-corridor municipal protection, production, and coastal management zoning overlays for demonstration only (not official LGU CLUP shapefiles).",
+          "file": "jurisdictions/clup_zoning.geojson",
+          "geometryType": "polygon",
+          "color": "#6366F1",
+          "fillOpacity": 0.2,
+          "sensitivity": "informational",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on DHSUD / LGU CLUP Archive)"
+        },
+        {
+          "id": "jur_admin",
+          "name": "Administrative Boundaries (Sim)",
+          "category": "jurisdictions",
+          "description": "Simulated dataset: illustrative pilot-corridor provincial and municipal planning bounding boxes for demonstration only (not official PSA / NAMRIA administrative boundaries).",
+          "file": "jurisdictions/admin_boundaries.geojson",
+          "geometryType": "polygon",
+          "color": "#64748B",
+          "fillOpacity": 0.08,
+          "sensitivity": "informational",
+          "simulated": true,
+          "sourceAttribution": "Simulated Sandbox Excerpt (modeled on PSA / NAMRIA Administrative Boundaries)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Laguna – Bay Irrigated Rice & Food Corridor (SAFDZ)",
+        "safeguardGuidance": "Prime irrigated agricultural land; avoid land conversion for onshore substations or solar arrays."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.25, 14.22], [121.37, 14.22], [121.37, 14.14], [121.25, 14.14], [121.25, 14.22]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Guimaras Mango & Upland Agricultural Zone (SAFDZ)",
+        "safeguardGuidance": "High-value agricultural landscape; evaluate agrivoltaics or non-prime brownfield siting with DA & LGU."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.57, 10.67], [122.66, 10.67], [122.66, 10.57], [122.57, 10.57], [122.57, 10.67]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Calabanga – Tinambac Coastal Ricelands",
+        "safeguardGuidance": "Irrigated rice plains bordering San Miguel Bay; route offshore wind onshore cables along existing highway ROW."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.14, 13.75], [123.26, 13.75], [123.26, 13.68], [123.14, 13.68], [123.14, 13.75]]]
+      }
+    }
+  ]
+}

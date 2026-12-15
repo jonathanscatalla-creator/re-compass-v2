@@ -1,0 +1,49 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Laguna de Bay Artisanal Fisherfolk Commons",
+        "safeguardGuidance": "Active lake fishery sustaining thousands of small-scale fisherfolk; requires LLDA & FARMC co-design and open navigation corridors."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[121.15, 14.47], [121.35, 14.47], [121.35, 14.23], [121.15, 14.23], [121.15, 14.47]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Guimaras Strait 15-km Municipal Fishing Waters",
+        "safeguardGuidance": "Protected under Fisheries Code (RA 8550 / RA 10654) for municipal fisherfolk priority access; offshore wind must maintain fishing corridors."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[122.67, 10.72], [122.83, 10.72], [122.83, 10.45], [122.67, 10.45], [122.67, 10.72]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "San Miguel Bay 15-km Municipal Fisheries Commons",
+        "safeguardGuidance": "One of Bicol's richest artisanal fishing bays; RA 8550 requires FARMC consultation, livelihood safeguards, and seasonal fishing access."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[123.07, 14.01], [123.29, 14.01], [123.29, 13.78], [123.07, 13.78], [123.07, 14.01]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Siargao Coastal 15-km Municipal Fishing Waters",
+        "safeguardGuidance": "Artisanal reef and pelagic fishing grounds; coordinate subsea interconnections with municipal FARMCs."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[125.92, 9.98], [126.18, 9.98], [126.18, 9.72], [125.92, 9.72], [125.92, 9.98]]]
+      }
+    }
+  ]
+}
